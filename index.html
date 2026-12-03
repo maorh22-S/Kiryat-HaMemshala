@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ניהול עובדים והערות</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; color: #333; }
+    .wrapper { max-width: 1050px; margin: auto; }
+    h2 { margin-top: 0; color: #1a73e8; text-align: center; }
+    .grid { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+    .panel { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex: 1; min-width: 300px; box-sizing: border-box; }
+    label { display: block; margin: 12px 0 6px; font-weight: bold; }
+    select, input, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+    .card { background: #e8f0fe; padding: 14px; border-radius: 8px; margin-top: 16px; border-right: 4px solid #1a73e8; }
+    .card p { margin: 4px 0; }
+    button { width: 100%; background: #1a73e8; color: white; border: none; padding: 12px; font-size: 16px; border-radius: 8px; margin-top: 14px; cursor: pointer; font-weight: bold; }
+    button:disabled { background: #9aa0a6; }
+    .hidden { display: none; }
+    .loader { text-align: center; padding: 20px; color: #666; }
+    details { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+    summary { background: #f1f3f4; padding: 12px; font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    summary:hover { background: #e8eaed; }
+    .badge { background: #1a73e8; color: white; padding: 2px 8px; border-radius: 12px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-top: 1px solid #eee; padding: 10px; text-align: right; font-size: 14px; }
+    th { background: #fafafa; color: #555; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <h2>ניהול עובדים והערות</h2>
+    <div id="loader" class="loader">טוען נתונים...</div>
+    
+    <div id="app" class="grid hidden">
+      <div class="panel">
+        <label>1. בחר תפקיד:</label>
+        <select id="roleSelect" onchange="filterEmployees()">
+          <option value="">-- כל התפקידים --</option>
+        </select>
+
+        <label>2. בחר עובד:</label>
+        <select id="empSelect" onchange="showEmployee()">
+          <option value="">-- בחר עובד מהרשימה --</option>
+        </select>
+
+        <div id="empFormSection" class="hidden">
+          <div class="card">
+            <p><strong>שם עובד:</strong> <span id="dName"></span></p>
+            <p><strong>תפקיד:</strong> <span id="dRole"></span></p>
+          </div>
+
+          <h3>הוספת הערה חדשה</h3>
+          <label>תאריך:</label>
+          <input type="date" id="noteDate">
+          <label>תוכן ההערה:</label>
+          <textarea id="noteText" rows="3" placeholder="כתוב כאן את ההערה..."></textarea>
+          <label>נרשם ע"י (שם מלא):</label>
+          <input type="text" id="noteAuthor" placeholder="הכנס את שמך">
+          <button id="saveBtn" onclick="submitNote()">שמור הערה</button>
+        </div>
+      </div>
+
+      <div id="notesPanel" class="panel hidden">
+        <h3 style="margin-top:0;">היסטוריית הערות (לפי חודשים)</h3>
+        <div id="monthsContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+    let allEmployees = [];
+    let allNotes = [];
+
+    window.onload = function() {
+      document.getElementById('noteDate').value = new Date().toISOString().split('T')[0];
+      fetch(SCRIPT_URL)
+        .then(res => res.json())
+        .then(data => init(data))
+        .catch(err => {
+          document.getElementById('loader').innerText = 'שגיאה בטעינת נתונים: ' + err.message;
+        });
+    };
+
+    function init(data) {
+      allEmployees = data.employees || [];
+      allNotes = data.notes || [];
+      
+      const roles = [...new Set(allEmployees.map(e => e.role))].sort();
+      const roleSelect = document.getElementById('roleSelect');
+      roleSelect.innerHTML = '<option value="">-- בחר תפקיד --</option>';
+      roles.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r;
+        opt.textContent = r;
+        roleSelect.appendChild(opt);
+      });
+
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+    }
+
+    function filterEmployees() {
+      const role = document.getElementById('roleSelect').value;
+      const empSelect = document.getElementById('empSelect');
+      empSelect.innerHTML = '<option value="">-- בחר עובד --</option>';
+      document.getElementById('empFormSection').classList.add('hidden');
+      document.getElementById('notesPanel').classList.add('hidden');
+
+      const filtered = allEmployees
+        .filter(e => !role || e.role === role)
+        .sort((a, b) => a.name.localeCompare(b.name, 'he'));
+
+      filtered.forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e.id;
+        opt.textContent = e.name;
+        empSelect.appendChild(opt);
+      });
+    }
+
+    function getMonthLabel(dateStr) {
+      if (!dateStr) return 'ללא תאריך';
+      if (dateStr.includes('/')) {
+        const p = dateStr.split('/');
+        if (p.length === 3) return `${p[1].padStart(2, '0')}/${p[2]}`;
+      }
+      if (dateStr.includes('-')) {
+        const p = dateStr.split('-');
+        if (p.length === 3) return `${p[1]}/${p[0]}`;
+      }
+      return dateStr;
+    }
+
+    function showEmployee() {
+      const empId = document.getElementById('empSelect').value;
+      if (!empId) {
+        document.getElementById('empFormSection').classList.add('hidden');
+        document.getElementById('notesPanel').classList.add('hidden');
+        return;
+      }
+
+      const emp = allEmployees.find(e => String(e.id) === String(empId));
+      if (!emp) return;
+
+      document.getElementById('dName').textContent = emp.name;
+      document.getElementById('dRole').textContent = emp.role;
+
+      const empNotes = allNotes.filter(n => String(n.empId) === String(empId)).reverse();
+      const container = document.getElementById('monthsContainer');
+      container.innerHTML = '';
+
+      if (empNotes.length === 0) {
+        container.innerHTML = '<p style="color:#777; text-align:center;">אין הערות רשומות לעובד זה</p>';
+      } else {
+        const grouped = {};
+        empNotes.forEach(n => {
+          const mKey = getMonthLabel(n.date);
+          if (!grouped[mKey]) grouped[mKey] = [];
+          grouped[mKey].push(n);
+        });
+
+        const months = Object.keys(grouped).sort((a, b) => {
+          const pa = a.split('/'), pb = b.split('/');
+          if (pa.length === 2 && pb.length === 2) return (pb[1] + pb[0]).localeCompare(pa[1] + pa[0]);
+          return b.localeCompare(a);
+        });
+
+        months.forEach((month, idx) => {
+          const list = grouped[month];
+          const details = document.createElement('details');
+          if (idx === 0) details.setAttribute('open', '');
+
+          const summary = document.createElement('summary');
+          summary.innerHTML = `<span>חודש ${month}</span><span class="badge">${list.length} הערות</span>`;
+          details.appendChild(summary);
+
+          const table = document.createElement('table');
+          table.innerHTML = '<thead><tr><th>תאריך</th><th>הערה</th><th>נרשם ע"י</th></tr></thead>';
+          const tbody = document.createElement('tbody');
+
+          list.forEach(n => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${n.date}</td><td>${n.text}</td><td>${n.author}</td>`;
+            tbody.appendChild(tr);
+          });
+
+          table.appendChild(tbody);
+          details.appendChild(table);
+          container.appendChild(details);
+        });
+      }
+
+      document.getElementById('empFormSection').classList.remove('hidden');
+      document.getElementById('notesPanel').classList.remove('hidden');
+    }
+
+    function submitNote() {
+      const empId = document.getElementById('empSelect').value;
+      const date = document.getElementById('noteDate').value;
+      const text = document.getElementById('noteText').value.trim();
+      const author = document.getElementById('noteAuthor').value.trim();
+
+      if (!text || !author) {
+        alert('נא למלא גם את תוכן ההערה וגם את שם הכותב');
+        return;
+      }
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'שומר...';
+
+      fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ empId, date, text, author })
+      })
+      .then(res => res.json())
+      .then(updatedData => {
+        allEmployees = updatedData.employees || [];
+        allNotes = updatedData.notes || [];
+        document.getElementById('noteText').value = '';
+        btn.disabled = false;
+        btn.textContent = 'שמור הערה';
+        showEmployee();
+      })
+      .catch(err => {
+        alert('שגיאה בשמירה: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'שמור הערה';
+      });
+    }
+  </script>
+</body>
+</html>
