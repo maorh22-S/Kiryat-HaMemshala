@@ -67,6 +67,25 @@
       </div>
     </div>
   </div>
+  <div class="panel" style="margin-top: 25px;">
+    <h3 style="margin-top: 0;">סיכום הערות - חודש נוכחי (<span id="currentMonthTitle"></span>)</h3>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;">
+            <thead>
+                <tr style="background-color: #f1f5f9; text-align: right;">
+                    <th style="border: 1px solid #e1e4e8; padding: 10px;">תאריך</th>
+                    <th style="border: 1px solid #e1e4e8; padding: 10px;">שם העובד</th>
+                    <th style="border: 1px solid #e1e4e8; padding: 10px;">תפקיד</th>
+                    <th style="border: 1px solid #e1e4e8; padding: 10px;">תוכן ההערה</th>
+                    <th style="border: 1px solid #e1e4e8; padding: 10px;">נרשם ע"י</th>
+                </tr>
+            </thead>
+            <tbody id="monthlySummaryBody">
+                <tr><td colspan="5" style="text-align: center; padding: 15px;">טוען נתונים...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
@@ -99,6 +118,7 @@
 
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
+      renderMonthlySummary();
     }
 
     function filterEmployees() {
@@ -223,6 +243,8 @@
         btn.disabled = false;
         btn.textContent = 'שמור הערה';
         showEmployee();
+        renderMonthlySummary();
+
       })
       .catch(err => {
         alert('שגיאה בשמירה: ' + err.message);
@@ -230,6 +252,59 @@
         btn.textContent = 'שמור הערה';
       });
     }
+      function renderMonthlySummary() {
+    const tbody = document.getElementById('monthlySummaryBody');
+    const titleSpan = document.getElementById('currentMonthTitle');
+    
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1; // 1 עד 12
+    const currentYear = now.getFullYear();
+
+    const monthNames = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
+    titleSpan.textContent = `${monthNames[currentMonth - 1]} ${currentYear}`;
+
+    // פונקציית עזר לפענוח תאריך (תומכת גם ב-DD/MM/YYYY וגם ב-YYYY-MM-DD)
+    function parseNoteDate(dateStr) {
+        if (!dateStr) return null;
+        const clean = String(dateStr).split('T')[0];
+        if (clean.includes('/')) {
+            const p = clean.split('/');
+            if (p.length === 3) return { month: parseInt(p[1], 10), year: parseInt(p[2], 10), sortVal: `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`, display: clean };
+        }
+        if (clean.includes('-')) {
+            const p = clean.split('-');
+            if (p.length === 3) return { month: parseInt(p[1], 10), year: parseInt(p[0], 10), sortVal: clean, display: `${p[2]}/${p[1]}/${p[0]}` };
+        }
+        return null;
+    }
+
+    const monthlyNotes = allNotes.map(note => ({ ...note, parsed: parseNoteDate(note.date) }))
+        .filter(n => n.parsed && n.parsed.month === currentMonth && n.parsed.year === currentYear);
+
+    if (monthlyNotes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 15px; color: #777;">אין הערות בחודש הנוכחי.</td></tr>';
+        return;
+    }
+
+    // מיון מהתאריך החדש לישן
+    monthlyNotes.sort((a, b) => b.parsed.sortVal.localeCompare(a.parsed.sortVal));
+
+    tbody.innerHTML = monthlyNotes.map(note => {
+        const emp = allEmployees.find(e => String(e.id) === String(note.empId) || e.name === note.empName) || { name: note.empName || 'לא ידוע', role: '-' };
+        return `
+            <tr>
+                <td style="border: 1px solid #e1e4e8; padding: 10px;">${note.parsed.display}</td>
+                <td style="border: 1px solid #e1e4e8; padding: 10px;"><strong>${emp.name}</strong></td>
+                <td style="border: 1px solid #e1e4e8; padding: 10px;">${emp.role}</td>
+                <td style="border: 1px solid #e1e4e8; padding: 10px;">${note.text || note.content || note.noteText || ''}</td>
+                <td style="border: 1px solid #e1e4e8; padding: 10px;">${note.author || note.recordedBy || note.noteAuthor || ''}</td>
+            </tr>
+        `;
+    }).join('');
+
+    }
   </script>
 </body>
+  
+
 </html>
