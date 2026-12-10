@@ -17,7 +17,7 @@
         .container {
             background: #ffffff;
             width: 100%;
-            max-width: 750px;
+            max-width: 800px;
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
@@ -26,9 +26,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 15px;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
         .back-btn {
             background-color: #64748b;
@@ -38,17 +36,35 @@
             border-radius: 6px;
             cursor: pointer;
             font-size: 14px;
+            font-weight: bold;
             text-decoration: none;
+            text-align: center;
         }
         .back-btn:hover {
             background-color: #475569;
         }
-        /* הכותרת הגדולה בראש הדף */
+        .official-header {
+            text-align: center;
+            border-bottom: 3px solid #0f172a;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .official-header .ministry {
+            font-size: 16px;
+            font-weight: bold;
+            color: #334155;
+        }
+        .official-header .unit {
+            font-size: 20px;
+            font-weight: bold;
+            color: #0f172a;
+            margin-top: 4px;
+        }
         #dynamic-shift-title {
             text-align: center;
             font-size: 36px;
             font-weight: bold;
-            color: #0f172a;
+            color: #0369a1;
             background-color: #e0f2fe;
             padding: 15px;
             border-radius: 8px;
@@ -56,13 +72,13 @@
             border: 1px solid #bae6fd;
         }
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
         label {
             display: block;
             font-weight: bold;
-            margin-bottom: 8px;
-            font-size: 16px;
+            margin-bottom: 6px;
+            font-size: 15px;
         }
         input[type="text"], input[type="date"], select, textarea {
             width: 100%;
@@ -75,7 +91,7 @@
         }
         textarea {
             resize: vertical;
-            min-height: 80px;
+            min-height: 75px;
         }
         .radio-group {
             display: flex;
@@ -108,36 +124,75 @@
         .row .form-group {
             flex: 1;
         }
-        .submit-btn {
-            width: 100%;
-            background-color: #2563eb;
-            color: white;
-            border: none;
+        .actions-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .btn {
+            flex: 1;
             padding: 14px;
-            font-size: 18px;
+            font-size: 16px;
             font-weight: bold;
+            border: none;
             border-radius: 8px;
             cursor: pointer;
-            margin-top: 10px;
+            color: white;
+            transition: 0.2s;
         }
-        .back-btn {
-            background-color: #64748b; /* צבע הרקע של הכפתור (אפור-כחלחל) */
-            color: white;              /* צבע הטקסט */
-            border: none;              /* מסגרת (אפשר לשנות ל: 1px solid #000) */
-            padding: 8px 16px;         /* גודל הכפתור (למעלה-למטה | ימין-שמאל) */
-            border-radius: 6px;        /* רמת עיגול הפינות (0px = מרובע, 20px = עגול) */
-            cursor: pointer;
-            font-size: 14px;           /* גודל הגופן */
-            font-weight: bold;         /* הוסף שורה זו אם תרצה טקסט מודגש */
-            text-decoration: none;
-        }
-        
-        .back-btn:hover {
-            background-color: #475569; /* צבע הכפתור כשעוברים עליו עם העכבר */
-        }
+        .submit-btn { background-color: #16a34a; }
+        .submit-btn:hover { background-color: #15803d; }
+        .submit-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        .preview-btn { background-color: #0284c7; }
+        .preview-btn:hover { background-color: #0369a1; }
 
-        .submit-btn:hover {
-            background-color: #1d4ed8;
+        /* חלון צפייה בדוח המשמרת הנוכחי */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .report-table th, .report-table td {
+            border: 1px solid #94a3b8;
+            padding: 10px;
+            text-align: right;
+            vertical-align: top;
+        }
+        .report-table th {
+            background-color: #f1f5f9;
+            width: 28%;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #reportModal, #reportModal * { visibility: visible; }
+            #reportModal { position: absolute; left: 0; top: 0; background: none; }
+            .no-print { display: none !important; }
         }
     </style>
 </head>
@@ -145,15 +200,17 @@
 
 <div class="container">
     <div class="top-bar">
-        <a href="index.html" class="back-btn">⬅ חזרה לתפריט הראשי</a>
-        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+        <a href="index.html" class="back-btn">➡ חזרה לתפריט הראשי</a>
     </div>
 
-    <!-- טקסט גדול בראש הדף שמשתנה לפי הבחירה -->
+    <div class="official-header">
+        <div class="ministry">מדינת ישראל | משרד האוצר - אגף החשב הכללי</div>
+        <div class="unit">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
+    </div>
+
     <div id="dynamic-shift-title">משמרת בוקר</div>
 
     <form id="shiftForm">
-        <!-- בחירת משמרת -->
         <div class="form-group">
             <label for="shiftSelect">בחר משמרת:</label>
             <select id="shiftSelect" onchange="updateShiftTitle()">
@@ -165,16 +222,15 @@
 
         <div class="row">
             <div class="form-group">
-                <label for="reportDate">תאריך:</label>
+                <label for="reportDate">תאריך משמרת:</label>
                 <input type="date" id="reportDate" required>
             </div>
             <div class="form-group">
-                <label for="shiftLeader">שם הרמ"ש:</label>
+                <label for="shiftLeader">שם אחמ"ש:</label>
                 <input type="text" id="shiftLeader" placeholder="הכנס שם מלא..." required>
             </div>
         </div>
 
-        <!-- בדיקת ציוד -->
         <div class="form-group">
             <label>בדיקת ציוד:</label>
             <div class="radio-group">
@@ -188,18 +244,16 @@
                 </label>
             </div>
             <div id="missing-equipment-box">
-                <label for="missingDetails" style="color: #b91c1c;">פרט איזה ציוד חסר / לא תקין:</label>
-                <input type="text" id="missingDetails" placeholder="פרט כאן...">
+                <label for="missingDetails" style="color: #b91c1c;">פירוט חוסר:</label>
+                <input type="text" id="missingDetails" placeholder="פרט איזה ציוד חסר / לא תקין...">
             </div>
         </div>
 
-        <!-- נוהל יומי -->
         <div class="form-group">
             <label for="dailyProcedure">נוהל יומי:</label>
             <textarea id="dailyProcedure" placeholder="הזן את הנוהל היומי שתורגל / הועבר..."></textarea>
         </div>
 
-        <!-- תתל"מ ושוטף (אופציונלי מהדוח המקורי) -->
         <div class="form-group">
             <label for="tatlam">תתל"מ:</label>
             <textarea id="tatlam" placeholder="פירוט תתל״מ..."></textarea>
@@ -210,93 +264,36 @@
             <textarea id="routine" placeholder="אירועים שוטפים במהלך המשמרת..."></textarea>
         </div>
 
-        <!-- הערות וחריגים למשמרת -->
         <div class="form-group">
             <label for="exceptions">הערות וחריגים למשמרת:</label>
-            <textarea id="exceptions" placeholder="הזן הערות וחריגים ..."></textarea>
+            <textarea id="exceptions" placeholder="הזן הערות וחריגים..."></textarea>
         </div>
 
-        <button type="submit" class="submit-btn">שמור / הפק דוח משמרת</button>
+        <div class="actions-row">
+            <button type="button" class="btn preview-btn" onclick="openCurrentReport()">👁️ צפה בדוח משמרת נוכחי</button>
+            <button type="submit" id="submitBtn" class="btn submit-btn">📤 שלח לגיליון מאגר</button>
+        </div>
     </form>
 </div>
 
-<script>
-    // הגדרת תאריך נוכחי כברירת מחדל
-    document.getElementById('reportDate').valueAsDate = new Date();
+<!-- חלון צפייה בדוח המשמרת הנוכחי -->
+<div id="reportModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="official-header">
+            <div class="ministry">מדינת ישראל | משרד האוצר - אגף החשב הכללי</div>
+            <div class="unit">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
+            <h2 id="modalShiftTitle" style="margin: 10px 0 0 0; color: #0369a1;"></h2>
+        </div>
 
-    // עדכון הכותרת הגדולה בראש הדף בעת שינוי משמרת
-    function updateShiftTitle() {
-        const select = document.getElementById('shiftSelect');
-        const titleDiv = document.getElementById('dynamic-shift-title');
-        titleDiv.textContent = select.value;
+        <table class="report-table">
+            <tr><th>תאריך משמרת</th><td id="viewDate"></td></tr>
+            <tr><th>אחמ"ש</th><td id="viewLeader"></td></tr>
+            <tr><th>בדיקת ציוד</th><td id="viewEquipment"></td></tr>
+            <tr><th>נוהל יומי</th><td id="viewProcedure"></td></tr>
+            <tr><th>תתל"מ</th><td id="viewTatlam"></td></tr>
+            <tr><th>שוטף</th><td id="viewRoutine"></td></tr>
+            <tr><th>הערות וחריגים</th><td id="viewExceptions"></td></tr>
+        </table>
 
-        // שינוי צבע עדין לפי משמרת לנוחות ויזואלית
-        if (select.value === "משמרת בוקר") {
-            titleDiv.style.backgroundColor = "#e0f2fe";
-            titleDiv.style.color = "#0369a1";
-            titleDiv.style.borderColor = "#bae6fd";
-        } else if (select.value === "משמרת צהריים") {
-            titleDiv.style.backgroundColor = "#fef3c7";
-            titleDiv.style.color = "#b45309";
-            titleDiv.style.borderColor = "#fde68a";
-        } else if (select.value === "משמרת לילה") {
-            titleDiv.style.backgroundColor = "#1e293b";
-            titleDiv.style.color = "#f8fafc";
-            titleDiv.style.borderColor = "#0f172a";
-        }
-    }
-
-    // הצגת/הסתרת שדה פירוט חוסר ציוד
-    function toggleEquipmentDetails() {
-        const isMissing = document.querySelector('input[name="equipment"]:checked').value === "חוסר ציוד";
-        const box = document.getElementById('missing-equipment-box');
-        box.style.display = isMissing ? 'block' : 'none';
-    }
-
-        // הדבק כאן את כתובת ה-/exec מתוך notes.html
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
-
-
-    // טיפול בשליחת הטופס לגיליון המאגר
-    document.getElementById('shiftForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        const btn = document.querySelector('.submit-btn');
-        btn.disabled = true;
-        btn.textContent = "⏳ שולח ...";
-
-        const formData = {
-            action: "shiftReport",
-            date: document.getElementById('reportDate').value,
-            shift: document.getElementById('shiftSelect').value,
-            leader: document.getElementById('shiftLeader').value,
-            equipment: document.querySelector('input[name="equipment"]:checked').value,
-            missingDetails: document.getElementById('missingDetails').value,
-            dailyProcedure: document.getElementById('dailyProcedure').value,
-            tatlam: document.getElementById('tatlam').value,
-            routine: document.getElementById('routine').value,
-            exceptions: document.getElementById('exceptions').value
-        };
-
-        fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(formData)
-        })
-        .then(() => {
-            alert("✅ הדוח נשלח ונשמר בהצלחה !");
-            btn.disabled = false;
-            btn.textContent = "שמור / הפק דוח משמרת";
-        })
-        .catch(error => {
-            alert("❌ שגיאה בשליחה: " + error);
-            btn.disabled = false;
-            btn.textContent = "שמור / הפק דוח משמרת";
-        });
-    });
-
-</script>
-
-</body>
-</html>
+        <div class="modal-actions no-print">
+            <button type="button" class="btn preview-btn" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
