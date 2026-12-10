@@ -300,7 +300,7 @@
         </table>
 
         <div class="modal-actions no-print">
-            <button type="button" id="modalUpdateBtn" class="submit-btn" style="background-color: #16a34a; font-size: 15px; padding: 10px;" onclick="saveModalUpdates()">💾 שמור ועדכן בגיליון</button>
+            <button type="button" id="modalUpdateBtn" class="submit-btn" style="background-color: #16a34a; font-size: 15px; padding: 10px;" onclick="saveModalUpdates()">💾 שמור ועדכן </button>
             <button type="button" class="submit-btn" style="font-size: 15px; padding: 10px;" onclick="window.print()">🖨️ הדפס / PDF</button>
             <button type="button" class="preview-btn" style="font-size: 15px; padding: 10px;" onclick="closeCurrentReport()">סגור</button>
         </div>
@@ -314,7 +314,7 @@
     const statusBanner = document.createElement('div');
     statusBanner.id = 'syncStatus';
     statusBanner.style.cssText = 'text-align:center; padding:8px; margin-bottom:15px; border-radius:6px; font-size:14px; font-weight:bold; background:#f1f5f9; color:#475569;';
-    statusBanner.textContent = '🔄 בודק דוחות קיימים בגיליון...';
+    statusBanner.textContent = '🔄 בודק דוחות קיימים ...';
     const formEl = document.getElementById('shiftForm');
     formEl.parentNode.insertBefore(statusBanner, formEl);
 
@@ -327,7 +327,7 @@
     function fetchReportsFromSheet() {
         statusBanner.style.background = '#f1f5f9';
         statusBanner.style.color = '#475569';
-        statusBanner.textContent = '🔄 מסנכרן נתונים מול הגיליון...';
+        statusBanner.textContent = '🔄 מסנכרן נתונים ...';
 
         fetch(GOOGLE_SCRIPT_URL)
             .then(res => res.json())
@@ -363,7 +363,7 @@
 
             statusBanner.style.background = '#dcfce7';
             statusBanner.style.color = '#15803d';
-            statusBanner.textContent = `✅ נטען דוח שמור מהגיליון עבור ${selectedShift} (${selectedDate}) – ניתן לצפות ולעדכן`;
+            statusBanner.textContent = `✅ נטען דוח שמור עבור ${selectedShift} (${selectedDate}) – ניתן לצפות ולעדכן`;
         } else {
             document.getElementById('shiftLeader').value = '';
             document.getElementById('dailyProcedure').value = '';
@@ -434,7 +434,7 @@
 
     function sendToSheet(buttonElement, originalText, onSuccessCallback) {
         buttonElement.disabled = true;
-        buttonElement.textContent = "⏳ שומר בגיליון...";
+        buttonElement.textContent = "⏳ שומר ...";
 
         const formData = {
             action: "shiftReport",
@@ -465,9 +465,9 @@
 
             statusBanner.style.background = '#dcfce7';
             statusBanner.style.color = '#15803d';
-            statusBanner.textContent = `✅ הדוח נשמר ומעודכן בגיליון עבור ${formData.shift} (${formData.date})`;
+            statusBanner.textContent = `✅ הדוח נשמר ומעודכן עבור ${formData.shift} (${formData.date})`;
 
-            alert("✅ הדוח נשמר ועודכן בהצלחה בגיליון!");
+            alert("✅ הדוח נשמר ועודכן בהצלחה !");
             buttonElement.disabled = false;
             buttonElement.textContent = originalText;
             if (onSuccessCallback) onSuccessCallback();
@@ -485,7 +485,7 @@
         document.getElementById('exceptions').value = document.getElementById('editExceptions').value;
 
         const btn = document.getElementById('modalUpdateBtn');
-        sendToSheet(btn, "💾 שמור ועדכן בגיליון");
+        sendToSheet(btn, "💾 שמור ועדכן ");
     }
 
     document.getElementById('shiftForm').addEventListener('submit', function(e) {
