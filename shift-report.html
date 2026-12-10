@@ -17,7 +17,7 @@
         .container {
             background: #ffffff;
             width: 100%;
-            max-width: 800px;
+            max-width: 750px;
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
@@ -26,7 +26,9 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
         }
         .back-btn {
             background-color: #64748b;
@@ -38,28 +40,11 @@
             font-size: 14px;
             font-weight: bold;
             text-decoration: none;
-            text-align: center;
         }
         .back-btn:hover {
             background-color: #475569;
         }
-        .official-header {
-            text-align: center;
-            border-bottom: 3px solid #0f172a;
-            padding-bottom: 15px;
-            margin-bottom: 20px;
-        }
-        .official-header .ministry {
-            font-size: 16px;
-            font-weight: bold;
-            color: #334155;
-        }
-        .official-header .unit {
-            font-size: 20px;
-            font-weight: bold;
-            color: #0f172a;
-            margin-top: 4px;
-        }
+        /* הכותרת הגדולה בראש הדף */
         #dynamic-shift-title {
             text-align: center;
             font-size: 36px;
@@ -72,13 +57,13 @@
             border: 1px solid #bae6fd;
         }
         .form-group {
-            margin-bottom: 18px;
+            margin-bottom: 20px;
         }
         label {
             display: block;
             font-weight: bold;
-            margin-bottom: 6px;
-            font-size: 15px;
+            margin-bottom: 8px;
+            font-size: 16px;
         }
         input[type="text"], input[type="date"], select, textarea {
             width: 100%;
@@ -91,7 +76,7 @@
         }
         textarea {
             resize: vertical;
-            min-height: 75px;
+            min-height: 80px;
         }
         .radio-group {
             display: flex;
@@ -127,24 +112,40 @@
         .actions-row {
             display: flex;
             gap: 12px;
-            margin-top: 20px;
+            margin-top: 10px;
         }
-        .btn {
+        .submit-btn {
+            flex: 2;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .submit-btn:hover {
+            background-color: #1d4ed8;
+        }
+        .submit-btn:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .preview-btn {
             flex: 1;
+            background-color: #64748b;
+            color: white;
+            border: none;
             padding: 14px;
             font-size: 16px;
             font-weight: bold;
-            border: none;
             border-radius: 8px;
             cursor: pointer;
-            color: white;
-            transition: 0.2s;
         }
-        .submit-btn { background-color: #16a34a; }
-        .submit-btn:hover { background-color: #15803d; }
-        .submit-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
-        .preview-btn { background-color: #0284c7; }
-        .preview-btn:hover { background-color: #0369a1; }
+        .preview-btn:hover {
+            background-color: #475569;
+        }
 
         /* חלון צפייה בדוח המשמרת הנוכחי */
         .modal-overlay {
@@ -200,17 +201,15 @@
 
 <div class="container">
     <div class="top-bar">
-        <a href="index.html" class="back-btn">➡ חזרה לתפריט הראשי</a>
+        <a href="index.html" class="back-btn">⬅ חזרה לתפריט הראשי</a>
+        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
     </div>
 
-    <div class="official-header">
-        <div class="ministry">מדינת ישראל | משרד האוצר - אגף החשב הכללי</div>
-        <div class="unit">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
-    </div>
-
+    <!-- טקסט גדול בראש הדף שמשתנה לפי הבחירה -->
     <div id="dynamic-shift-title">משמרת בוקר</div>
 
     <form id="shiftForm">
+        <!-- בחירת משמרת -->
         <div class="form-group">
             <label for="shiftSelect">בחר משמרת:</label>
             <select id="shiftSelect" onchange="updateShiftTitle()">
@@ -222,7 +221,7 @@
 
         <div class="row">
             <div class="form-group">
-                <label for="reportDate">תאריך משמרת:</label>
+                <label for="reportDate">תאריך:</label>
                 <input type="date" id="reportDate" required>
             </div>
             <div class="form-group">
@@ -231,6 +230,7 @@
             </div>
         </div>
 
+        <!-- בדיקת ציוד -->
         <div class="form-group">
             <label>בדיקת ציוד:</label>
             <div class="radio-group">
@@ -244,16 +244,18 @@
                 </label>
             </div>
             <div id="missing-equipment-box">
-                <label for="missingDetails" style="color: #b91c1c;">פירוט חוסר:</label>
-                <input type="text" id="missingDetails" placeholder="פרט איזה ציוד חסר / לא תקין...">
+                <label for="missingDetails" style="color: #b91c1c;">פרט איזה ציוד חסר / לא תקין:</label>
+                <input type="text" id="missingDetails" placeholder="פרט כאן...">
             </div>
         </div>
 
+        <!-- נוהל יומי -->
         <div class="form-group">
             <label for="dailyProcedure">נוהל יומי:</label>
             <textarea id="dailyProcedure" placeholder="הזן את הנוהל היומי שתורגל / הועבר..."></textarea>
         </div>
 
+        <!-- תתל"מ ושוטף -->
         <div class="form-group">
             <label for="tatlam">תתל"מ:</label>
             <textarea id="tatlam" placeholder="פירוט תתל״מ..."></textarea>
@@ -264,14 +266,15 @@
             <textarea id="routine" placeholder="אירועים שוטפים במהלך המשמרת..."></textarea>
         </div>
 
+        <!-- הערות וחריגים למשמרת -->
         <div class="form-group">
             <label for="exceptions">הערות וחריגים למשמרת:</label>
-            <textarea id="exceptions" placeholder="הזן הערות וחריגים..."></textarea>
+            <textarea id="exceptions" placeholder="הזן הערות וחריגים ..."></textarea>
         </div>
 
         <div class="actions-row">
-            <button type="button" class="btn preview-btn" onclick="openCurrentReport()">👁️ צפה בדוח משמרת נוכחי</button>
-            <button type="submit" id="submitBtn" class="btn submit-btn">📤 שלח לגיליון מאגר</button>
+            <button type="button" class="preview-btn" onclick="openCurrentReport()">👁️ צפה בדוח נוכחי</button>
+            <button type="submit" id="submitBtn" class="submit-btn">שמור / הפק דוח משמרת</button>
         </div>
     </form>
 </div>
@@ -279,9 +282,9 @@
 <!-- חלון צפייה בדוח המשמרת הנוכחי -->
 <div id="reportModal" class="modal-overlay">
     <div class="modal-content">
-        <div class="official-header">
-            <div class="ministry">מדינת ישראל | משרד האוצר - אגף החשב הכללי</div>
-            <div class="unit">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
+        <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px;">
+            <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
+            <div style="font-size: 18px; font-weight: bold;">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
             <h2 id="modalShiftTitle" style="margin: 10px 0 0 0; color: #0369a1;"></h2>
         </div>
 
@@ -296,4 +299,4 @@
         </table>
 
         <div class="modal-actions no-print">
-            <button type="button" class="btn preview-btn" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" class="submit-btn" style="font-size: 15px; padding: 10px;" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
