@@ -248,3 +248,84 @@
           });
 
           tbl.appendChild(tbody);
+          det.appendChild(tbl);
+          container.appendChild(det);
+          });
+          }
+          }
+              function renderMonthlySummary() {
+      const now = new Date();
+      const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
+      const currentYear = String(now.getFullYear());
+      const currentLabel = `${currentMonth}/${currentYear}`;
+      document.getElementById('currentMonthTitle').textContent = currentLabel;
+
+      const tbody = document.getElementById('monthlySummaryBody');
+      tbody.innerHTML = '';
+
+      const monthNotes = allNotes.filter(n => getMonthLabel(n.date) === currentLabel).reverse();
+
+      if (monthNotes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 15px;">אין הערות רשומות בחודש הנוכחי</td></tr>';
+        return;
+      }
+
+      monthNotes.forEach(n => {
+        const emp = allEmployees.find(e => String(e.id) === String(n.empId)) || { name: 'לא ידוע', role: '-' };
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="border: 1px solid #e1e4e8; padding: 10px;">${formatDisplayDate(n.date)}</td>
+          <td style="border: 1px solid #e1e4e8; padding: 10px;">${emp.name}</td>
+          <td style="border: 1px solid #e1e4e8; padding: 10px;">${emp.role}</td>
+          <td style="border: 1px solid #e1e4e8; padding: 10px;">${n.text}</td>
+          <td style="border: 1px solid #e1e4e8; padding: 10px;">${n.author}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function submitNote() {
+      const empId = document.getElementById('empSelect').value;
+      const dateRaw = document.getElementById('noteDate').value;
+      const text = document.getElementById('noteText').value.trim();
+      const author = document.getElementById('noteAuthor').value.trim();
+
+      if (!empId || !dateRaw || !text || !author) {
+        alert('נא למלא את כל השדות');
+        return;
+      }
+
+      const p = dateRaw.split('-');
+      const formattedDate = `${p[2]}/${p[1]}/${p[0]}`;
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'שומר...';
+
+      fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          empId: empId,
+          date: formattedDate,
+          text: text,
+          author: author
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        allNotes = data.notes || [];
+        document.getElementById('noteText').value = '';
+        showEmployee();
+        renderMonthlySummary();
+        alert('ההערה נשמרה בהצלחה!');
+      })
+      .catch(err => alert('שגיאה בשמירה: ' + err.message))
+      .finally(() => {
+        btn.disabled = false;
+        btn.textContent = 'שמור הערה';
+      });
+    }
+  </script>
+</body>
+</html>
+
