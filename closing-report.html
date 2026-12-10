@@ -228,28 +228,40 @@
     document.getElementById('closeDate').valueAsDate = now;
     document.getElementById('closeTime').value = now.toTimeString().slice(0, 5);
 
-    // טעינת רשימת המשימות מעמודה K בגיליון
+        // טעינה מיידית מהזיכרון המקומי + סנכרון שקט ברקע מול עמודה K בגיליון
     window.addEventListener('DOMContentLoaded', () => {
-        fetch(GOOGLE_SCRIPT_URL)
+        const list = document.getElementById('taskList');
+        const cachedTasks = localStorage.getItem('closingTasksCache');
+
+        if (cachedTasks) {
+            list.innerHTML = '';
+            JSON.parse(cachedTasks).forEach(taskText => createTaskItem(taskText));
+            updateProgress();
+        }
+
+        fetch(GOOGLE_SCRIPT_URL + "?type=closing")
             .then(res => res.json())
             .then(data => {
-                const list = document.getElementById('taskList');
-                list.innerHTML = '';
                 const tasks = data.closingTasks || [];
-
-                if (tasks.length === 0) {
-                    list.innerHTML = '<li style="text-align:center; color:#b91c1c;">לא נמצאו משימות בעמודה K בגיליון</li>';
-                    return;
+                // מעדכן את המסך רק אם הרשימה בגיליון השתנתה או שלא היה מטמון
+                if (JSON.stringify(tasks) !== cachedTasks) {
+                    localStorage.setItem('closingTasksCache', JSON.stringify(tasks));
+                    list.innerHTML = '';
+                    if (tasks.length === 0) {
+                        list.innerHTML = '<li style="text-align:center; color:#b91c1c;">לא נמצאו משימות בעמודה K בגיליון</li>';
+                    } else {
+                        tasks.forEach(taskText => createTaskItem(taskText));
+                    }
+                    updateProgress();
                 }
-
-                tasks.forEach(taskText => createTaskItem(taskText));
-                updateProgress();
             })
-                        .catch(err => {
-                document.getElementById('taskList').innerHTML = `<li style="text-align:center; color:#b91c1c;">שגיאה בטעינה: ${err.message}</li>`;
+            .catch(() => {
+                if (!cachedTasks) {
+                    list.innerHTML = '<li style="text-align:center; color:#b91c1c;">שגיאה בטעינת המשימות מהגיליון</li>';
+                }
             });
-
     });
+
 
     function createTaskItem(text) {
         const li = document.createElement('li');
