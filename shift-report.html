@@ -308,9 +308,77 @@
 
 <script>
     const GOOGLE_SCRIPT_URL = "https://google.com";
+    let allShiftReports = [];
 
-    document.getElementById('reportDate').valueAsDate = new Date();
+    const statusBanner = document.createElement('div');
+    statusBanner.id = 'syncStatus';
+    statusBanner.style.cssText = 'text-align:center; padding:8px; margin-bottom:15px; border-radius:6px; font-size:14px; font-weight:bold; background:#f1f5f9; color:#475569;';
+    statusBanner.textContent = '🔄 בודק דוחות קיימים בגיליון...';
+    const formEl = document.getElementById('shiftForm');
+    formEl.parentNode.insertBefore(statusBanner, formEl);
 
+    const dateInput = document.getElementById('reportDate');
+    dateInput.valueAsDate = new Date();
+    dateInput.addEventListener('change', loadExistingReportIfFound);
+
+    window.addEventListener('DOMContentLoaded', fetchReportsFromSheet);
+
+    function fetchReportsFromSheet() {
+        statusBanner.style.background = '#f1f5f9';
+        statusBanner.style.color = '#475569';
+        statusBanner.textContent = '🔄 מסנכרן נתונים מול הגיליון...';
+
+        fetch(GOOGLE_SCRIPT_URL)
+            .then(res => res.json())
+            .then(data => {
+                allShiftReports = data.shiftReports || [];
+                loadExistingReportIfFound();
+            })
+            .catch(err => {
+                statusBanner.style.background = '#fef2f2';
+                statusBanner.style.color = '#b91c1c';
+                statusBanner.textContent = '⚠️ לא ניתן היה לטעון נתונים קודמים (ניתן למלא ידנית)';
+            });
+    }
+
+    function loadExistingReportIfFound() {
+        const selectedDate = document.getElementById('reportDate').value;
+        const selectedShift = document.getElementById('shiftSelect').value;
+
+        const existing = [...allShiftReports].reverse().find(r => r.date === selectedDate && r.shift === selectedShift);
+
+        if (existing) {
+            document.getElementById('shiftLeader').value = existing.leader || '';
+            document.getElementById('dailyProcedure').value = existing.dailyProcedure || '';
+            document.getElementById('tatlam').value = existing.tatlam || '';
+            document.getElementById('routine').value = existing.routine || '';
+            document.getElementById('exceptions').value = existing.exceptions || '';
+
+            const eqValue = existing.equipment === 'חוסר ציוד' ? 'חוסר ציוד' : 'תקין';
+            const radio = document.querySelector(`input[name="equipment"][value="${eqValue}"]`);
+            if (radio) radio.checked = true;
+            document.getElementById('missingDetails').value = existing.missingDetails || '';
+            toggleEquipmentDetails();
+
+            statusBanner.style.background = '#dcfce7';
+            statusBanner.style.color = '#15803d';
+            statusBanner.textContent = `✅ נטען דוח שמור מהגיליון עבור ${selectedShift} (${selectedDate}) – ניתן לצפות ולעדכן`;
+        } else {
+            document.getElementById('shiftLeader').value = '';
+            document.getElementById('dailyProcedure').value = '';
+            document.getElementById('tatlam').value = '';
+            document.getElementById('routine').value = '';
+            document.getElementById('exceptions').value = '';
+            document.querySelector('input[name="equipment"][value="תקין"]').checked = true;
+            document.getElementById('missingDetails').value = '';
+            toggleEquipmentDetails();
+
+            statusBanner.style.background = '#e0f2fe';
+            statusBanner.style.color = '#0369a1';
+            statusBanner.textContent = `🆕 טופס חדש עבור ${selectedShift} (${selectedDate})`;
+        }
+    }
+//---------------------------חלק 3 -----------------------------------------------
     function updateShiftTitle() {
         const select = document.getElementById('shiftSelect');
         const titleDiv = document.getElementById('dynamic-shift-title');
@@ -329,6 +397,8 @@
             titleDiv.style.color = "#f8fafc";
             titleDiv.style.borderColor = "#0f172a";
         }
+
+        loadExistingReportIfFound();
     }
 
     function toggleEquipmentDetails() {
@@ -350,7 +420,6 @@
         document.getElementById('viewEquipment').textContent = equipmentText;
         document.getElementById('viewProcedure').innerText = document.getElementById('dailyProcedure').value || "---";
 
-        // טעינת הערכים הקיימים לתוך שדות העריכה בחלון
         document.getElementById('editTatlam').value = document.getElementById('tatlam').value;
         document.getElementById('editRoutine').value = document.getElementById('routine').value;
         document.getElementById('editExceptions').value = document.getElementById('exceptions').value;
@@ -386,6 +455,17 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
+            const idx = allShiftReports.findIndex(r => r.date === formData.date && r.shift === formData.shift);
+            if (idx > -1) {
+                allShiftReports[idx] = formData;
+            } else {
+                allShiftReports.push(formData);
+            }
+
+            statusBanner.style.background = '#dcfce7';
+            statusBanner.style.color = '#15803d';
+            statusBanner.textContent = `✅ הדוח נשמר ומעודכן בגיליון עבור ${formData.shift} (${formData.date})`;
+
             alert("✅ הדוח נשמר ועודכן בהצלחה בגיליון!");
             buttonElement.disabled = false;
             buttonElement.textContent = originalText;
@@ -398,7 +478,6 @@
         });
     }
 
-    // שמירת עדכונים מתוך חלון התצוגה
     function saveModalUpdates() {
         document.getElementById('tatlam').value = document.getElementById('editTatlam').value;
         document.getElementById('routine').value = document.getElementById('editRoutine').value;
@@ -408,7 +487,6 @@
         sendToSheet(btn, "💾 שמור ועדכן בגיליון");
     }
 
-    // שליחת הטופס הראשי
     document.getElementById('shiftForm').addEventListener('submit', function(e) {
         e.preventDefault();
         const btn = document.getElementById('submitBtn');
