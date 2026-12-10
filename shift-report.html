@@ -270,6 +270,7 @@
         </div>
     </form>
 </div>
+//--------------------------------חלק 2 --------------------------------------
 <div id="reportModal" class="modal-overlay">
     <div class="modal-content">
         <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px;">
@@ -283,14 +284,24 @@
             <tr><th>אחמ"ש</th><td id="viewLeader"></td></tr>
             <tr><th>בדיקת ציוד</th><td id="viewEquipment"></td></tr>
             <tr><th>נוהל יומי</th><td id="viewProcedure"></td></tr>
-            <tr><th>תתל"מ</th><td id="viewTatlam"></td></tr>
-            <tr><th>שוטף</th><td id="viewRoutine"></td></tr>
-            <tr><th>הערות וחריגים</th><td id="viewExceptions"></td></tr>
+            <tr>
+                <th>תתל"מ</th>
+                <td><textarea id="editTatlam" rows="2" placeholder="הוסף / עדכן תתל״מ..." style="width:100%; border:1px solid #cbd5e1; border-radius:4px; padding:6px; font-family:inherit;"></textarea></td>
+            </tr>
+            <tr>
+                <th>שוטף</th>
+                <td><textarea id="editRoutine" rows="2" placeholder="הוסף / עדכן אירועים שוטפים..." style="width:100%; border:1px solid #cbd5e1; border-radius:4px; padding:6px; font-family:inherit;"></textarea></td>
+            </tr>
+            <tr>
+                <th>הערות וחריגים</th>
+                <td><textarea id="editExceptions" rows="2" placeholder="הוסף / עדכן הערות וחריגים..." style="width:100%; border:1px solid #cbd5e1; border-radius:4px; padding:6px; font-family:inherit;"></textarea></td>
+            </tr>
         </table>
 
         <div class="modal-actions no-print">
-            <button type="button" class="submit-btn" style="font-size: 15px; padding: 10px;" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
-            <button type="button" class="preview-btn" style="font-size: 15px; padding: 10px;" onclick="closeCurrentReport()">סגור תצוגה</button>
+            <button type="button" id="modalUpdateBtn" class="submit-btn" style="background-color: #16a34a; font-size: 15px; padding: 10px;" onclick="saveModalUpdates()">💾 שמור ועדכן בגיליון</button>
+            <button type="button" class="submit-btn" style="font-size: 15px; padding: 10px;" onclick="window.print()">🖨️ הדפס / PDF</button>
+            <button type="button" class="preview-btn" style="font-size: 15px; padding: 10px;" onclick="closeCurrentReport()">סגור</button>
         </div>
     </div>
 </div>
@@ -338,9 +349,11 @@
         document.getElementById('viewLeader').textContent = document.getElementById('shiftLeader').value || "---";
         document.getElementById('viewEquipment').textContent = equipmentText;
         document.getElementById('viewProcedure').innerText = document.getElementById('dailyProcedure').value || "---";
-        document.getElementById('viewTatlam').innerText = document.getElementById('tatlam').value || "---";
-        document.getElementById('viewRoutine').innerText = document.getElementById('routine').value || "---";
-        document.getElementById('viewExceptions').innerText = document.getElementById('exceptions').value || "---";
+
+        // טעינת הערכים הקיימים לתוך שדות העריכה בחלון
+        document.getElementById('editTatlam').value = document.getElementById('tatlam').value;
+        document.getElementById('editRoutine').value = document.getElementById('routine').value;
+        document.getElementById('editExceptions').value = document.getElementById('exceptions').value;
 
         document.getElementById('reportModal').style.display = 'flex';
     }
@@ -349,12 +362,9 @@
         document.getElementById('reportModal').style.display = 'none';
     }
 
-    document.getElementById('shiftForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        const btn = document.getElementById('submitBtn');
-        btn.disabled = true;
-        btn.textContent = "⏳ שולח לגיליון...";
+    function sendToSheet(buttonElement, originalText, onSuccessCallback) {
+        buttonElement.disabled = true;
+        buttonElement.textContent = "⏳ שומר בגיליון...";
 
         const formData = {
             action: "shiftReport",
@@ -376,18 +386,36 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
-            alert("✅ הדוח נשלח ונשמר בהצלחה בלשונית 'דוח משמרת'!");
-            btn.disabled = false;
-            btn.textContent = "שמור / הפק דוח משמרת";
-            openCurrentReport();
+            alert("✅ הדוח נשמר ועודכן בהצלחה בגיליון!");
+            buttonElement.disabled = false;
+            buttonElement.textContent = originalText;
+            if (onSuccessCallback) onSuccessCallback();
         })
         .catch(error => {
             alert("❌ אירעה שגיאה בשליחה: " + error);
-            btn.disabled = false;
-            btn.textContent = "שמור / הפק דוח משמרת";
+            buttonElement.disabled = false;
+            buttonElement.textContent = originalText;
         });
+    }
+
+    // שמירת עדכונים מתוך חלון התצוגה
+    function saveModalUpdates() {
+        document.getElementById('tatlam').value = document.getElementById('editTatlam').value;
+        document.getElementById('routine').value = document.getElementById('editRoutine').value;
+        document.getElementById('exceptions').value = document.getElementById('editExceptions').value;
+
+        const btn = document.getElementById('modalUpdateBtn');
+        sendToSheet(btn, "💾 שמור ועדכן בגיליון");
+    }
+
+    // שליחת הטופס הראשי
+    document.getElementById('shiftForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        sendToSheet(btn, "שמור / הפק דוח משמרת", openCurrentReport);
     });
 </script>
 
 </body>
 </html>
+
