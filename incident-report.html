@@ -112,7 +112,6 @@
             cursor: pointer;
         }
         .preview-btn:hover { background-color: #475569; }
-        /* חלון תצוגה והדפסה */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -163,7 +162,6 @@
     </style>
 </head>
 <body>
-
 <div class="container">
     <div class="top-bar">
         <a href="index.html" class="back-btn">חזרה לתפריט הראשי ⬅</a>
@@ -220,13 +218,30 @@
             <textarea id="incActions" rows="3" placeholder="פרט פעולות שבוצעו, דיווח למוקד / משטרה / מד״א..."></textarea>
         </div>
 
+        <div class="row">
+            <div class="form-group">
+                <label for="incForce">בוצע כח סביר:</label>
+                <select id="incForce">
+                    <option value="לא">לא</option>
+                    <option value="כן">כן</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="incInjured">פונו פצועים:</label>
+                <select id="incInjured">
+                    <option value="לא">לא</option>
+                    <option value="כן">כן</option>
+                </select>
+            </div>
+        </div>
+
         <div class="actions-row">
             <button type="button" class="preview-btn" onclick="openPreview()">👁️ תצוגה מקדימה / הדפסה</button>
             <button type="submit" id="submitBtn" class="submit-btn">📤 שלח ותעד דוח אירוע</button>
         </div>
     </form>
 </div>
-<!----------------------------------------- חלון תצוגה והדפסה --------חלק 2------------------>
+
 <div id="reportModal" class="modal-overlay">
     <div class="modal-content">
         <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px;">
@@ -243,6 +258,8 @@
             <tr><th>פרטי מעורבים</th><td id="viewInvolved"></td></tr>
             <tr><th>תיאור האירוע</th><td id="viewDescription"></td></tr>
             <tr><th>פעולות שננקטו</th><td id="viewActions"></td></tr>
+            <tr><th>בוצע כח סביר</th><td id="viewForce"></td></tr>
+            <tr><th>פונו פצועים</th><td id="viewInjured"></td></tr>
         </table>
 
         <div class="modal-actions no-print">
@@ -251,9 +268,8 @@
         </div>
     </div>
 </div>
-
 <script>
-    const GOOGLE_SCRIPT_URL = "https://google.com";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
 
     const now = new Date();
     document.getElementById('incDate').valueAsDate = now;
@@ -269,6 +285,8 @@
         document.getElementById('viewInvolved').innerText = document.getElementById('incInvolved').value || "ללא";
         document.getElementById('viewDescription').innerText = document.getElementById('incDescription').value || "---";
         document.getElementById('viewActions').innerText = document.getElementById('incActions').value || "---";
+        document.getElementById('viewForce').textContent = document.getElementById('incForce').value;
+        document.getElementById('viewInjured').textContent = document.getElementById('incInjured').value;
 
         document.getElementById('reportModal').style.display = 'flex';
     }
@@ -293,7 +311,9 @@
             reporter: document.getElementById('incReporter').value,
             involved: document.getElementById('incInvolved').value,
             description: document.getElementById('incDescription').value,
-            actions: document.getElementById('incActions').value
+            actions: document.getElementById('incActions').value,
+            reasonableForce: document.getElementById('incForce').value,
+            evacuatedInjured: document.getElementById('incInjured').value
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
