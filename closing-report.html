@@ -239,9 +239,10 @@
                 tasks.forEach(taskText => createTaskItem(taskText));
                 updateProgress();
             })
-            .catch(() => {
-                document.getElementById('taskList').innerHTML = '<li style="text-align:center; color:#b91c1c;">שגיאה בטעינת המשימות מהגיליון</li>';
+                        .catch(err => {
+                document.getElementById('taskList').innerHTML = `<li style="text-align:center; color:#b91c1c;">שגיאה בטעינה: ${err.message}</li>`;
             });
+
     });
 
     function createTaskItem(text) {
