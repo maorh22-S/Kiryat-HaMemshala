@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דוח אירוע - מערכת ביטחון</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 750px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .back-btn {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .back-btn:hover { background-color: #475569; }
+        .page-title {
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #991b1b;
+            background-color: #fef2f2;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid #fecaca;
+        }
+        .row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+        .form-group {
+            flex: 1;
+            margin-bottom: 18px;
+        }
+        .row .form-group { margin-bottom: 0; }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 15px;
+        }
+        input[type="text"], input[type="date"], input[type="time"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+        .actions-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        .submit-btn {
+            flex: 2;
+            background-color: #dc2626;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .submit-btn:hover { background-color: #b91c1c; }
+        .submit-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        .preview-btn {
+            flex: 1;
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .preview-btn:hover { background-color: #475569; }
+        /* חלון תצוגה והדפסה */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .report-table th, .report-table td {
+            border: 1px solid #94a3b8;
+            padding: 10px;
+            text-align: right;
+            vertical-align: top;
+        }
+        .report-table th {
+            background-color: #f1f5f9;
+            width: 28%;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #reportModal, #reportModal * { visibility: visible; }
+            #reportModal { position: absolute; left: 0; top: 0; background: none; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <a href="index.html" class="back-btn">חזרה לתפריט הראשי ⬅</a>
+        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+    </div>
+
+    <div class="page-title">🚨 דוח אירוע</div>
+
+    <form id="incidentForm">
+        <div class="row">
+            <div class="form-group">
+                <label for="incDate">תאריך האירוע:</label>
+                <input type="date" id="incDate" required>
+            </div>
+            <div class="form-group">
+                <label for="incTime">שעת האירוע:</label>
+                <input type="time" id="incTime" required>
+            </div>
+            <div class="form-group">
+                <label for="incReporter">מדווח / אחמ"ש:</label>
+                <input type="text" id="incReporter" placeholder="שם מלא..." required>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="incType">סוג האירוע:</label>
+                <select id="incType">
+                    <option value="חפץ חשוד / אדם חשוד">חפץ חשוד / אדם חשוד</option>
+                    <option value="הפרת סדר / התקהלות">הפרת סדר / התקהלות</option>
+                    <option value="אירוע רפואי">אירוע רפואי</option>
+                    <option value="תקלה טכנית / בטיחות">תקלה טכנית / בטיחות</option>
+                    <option value="אחר">אחר</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="incLocation">מיקום מדויק במתקן:</label>
+                <input type="text" id="incLocation" placeholder="לדוגמה: שער מערבי, לובי, קומה..." required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="incInvolved">פרטי מעורבים / עדים (שם, ת"ז, טלפון):</label>
+            <textarea id="incInvolved" rows="2" placeholder="רשום פרטי מעורבים או השאר ריק אם אין..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="incDescription">תיאור מפורט של האירוע:</label>
+            <textarea id="incDescription" rows="4" placeholder="תאר את השתלשלות האירוע..." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="incActions">אופן הטיפול ופעולות שננקטו (כולל גורמים שעודכנו):</label>
+            <textarea id="incActions" rows="3" placeholder="פרט פעולות שבוצעו, דיווח למוקד / משטרה / מד״א..."></textarea>
+        </div>
+
+        <div class="actions-row">
+            <button type="button" class="preview-btn" onclick="openPreview()">👁️ תצוגה מקדימה / הדפסה</button>
+            <button type="submit" id="submitBtn" class="submit-btn">📤 שלח ותעד דוח אירוע</button>
+        </div>
+    </form>
+</div>
+<!----------------------------------------- חלון תצוגה והדפסה --------חלק 2------------------>
+<div id="reportModal" class="modal-overlay">
+    <div class="modal-content">
+        <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px;">
+            <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
+            <div style="font-size: 18px; font-weight: bold;">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
+            <h2 style="margin: 10px 0 0 0; color: #991b1b;">דוח אירוע</h2>
+        </div>
+
+        <table class="report-table">
+            <tr><th>תאריך ושעה</th><td id="viewDateTime"></td></tr>
+            <tr><th>סוג אירוע</th><td id="viewType"></td></tr>
+            <tr><th>מיקום במתקן</th><td id="viewLocation"></td></tr>
+            <tr><th>מדווח / אחמ"ש</th><td id="viewReporter"></td></tr>
+            <tr><th>פרטי מעורבים</th><td id="viewInvolved"></td></tr>
+            <tr><th>תיאור האירוע</th><td id="viewDescription"></td></tr>
+            <tr><th>פעולות שננקטו</th><td id="viewActions"></td></tr>
+        </table>
+
+        <div class="modal-actions no-print">
+            <button type="button" class="submit-btn" style="background-color: #2563eb; font-size: 15px; padding: 10px;" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" class="preview-btn" style="font-size: 15px; padding: 10px;" onclick="closePreview()">סגור</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const GOOGLE_SCRIPT_URL = "https://google.com";
+
+    const now = new Date();
+    document.getElementById('incDate').valueAsDate = now;
+    document.getElementById('incTime').value = now.toTimeString().slice(0, 5);
+
+    function openPreview() {
+        const d = document.getElementById('incDate').value || "---";
+        const t = document.getElementById('incTime').value || "---";
+        document.getElementById('viewDateTime').textContent = `${d} | בשעה ${t}`;
+        document.getElementById('viewType').textContent = document.getElementById('incType').value;
+        document.getElementById('viewLocation').textContent = document.getElementById('incLocation').value || "---";
+        document.getElementById('viewReporter').textContent = document.getElementById('incReporter').value || "---";
+        document.getElementById('viewInvolved').innerText = document.getElementById('incInvolved').value || "ללא";
+        document.getElementById('viewDescription').innerText = document.getElementById('incDescription').value || "---";
+        document.getElementById('viewActions').innerText = document.getElementById('incActions').value || "---";
+
+        document.getElementById('reportModal').style.display = 'flex';
+    }
+
+    function closePreview() {
+        document.getElementById('reportModal').style.display = 'none';
+    }
+
+    document.getElementById('incidentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ שולח לגיליון...";
+
+        const formData = {
+            action: "incidentReport",
+            date: document.getElementById('incDate').value,
+            time: document.getElementById('incTime').value,
+            type: document.getElementById('incType').value,
+            location: document.getElementById('incLocation').value,
+            reporter: document.getElementById('incReporter').value,
+            involved: document.getElementById('incInvolved').value,
+            description: document.getElementById('incDescription').value,
+            actions: document.getElementById('incActions').value
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert("✅ דוח האירוע נשלח ותועד בהצלחה בגיליון!");
+            btn.disabled = false;
+            btn.textContent = "📤 שלח ותעד דוח אירוע";
+            openPreview();
+        })
+        .catch(error => {
+            alert("❌ אירעה שגיאה בשליחה: " + error);
+            btn.disabled = false;
+            btn.textContent = "📤 שלח ותעד דוח אירוע";
+        });
+    });
+</script>
+
+</body>
+</html>
