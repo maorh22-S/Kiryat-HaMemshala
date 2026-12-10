@@ -299,3 +299,104 @@
 
         <div class="modal-actions no-print">
             <button type="button" class="submit-btn" style="font-size: 15px; padding: 10px;" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" class="preview-btn" style="font-size: 15px; padding: 10px;" onclick="closeCurrentReport()">סגור תצוגה</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+
+    document.getElementById('reportDate').valueAsDate = new Date();
+
+    function updateShiftTitle() {
+        const select = document.getElementById('shiftSelect');
+        const titleDiv = document.getElementById('dynamic-shift-title');
+        titleDiv.textContent = select.value;
+
+        if (select.value === "משמרת בוקר") {
+            titleDiv.style.backgroundColor = "#e0f2fe";
+            titleDiv.style.color = "#0369a1";
+            titleDiv.style.borderColor = "#bae6fd";
+        } else if (select.value === "משמרת צהריים") {
+            titleDiv.style.backgroundColor = "#fef3c7";
+            titleDiv.style.color = "#b45309";
+            titleDiv.style.borderColor = "#fde68a";
+        } else if (select.value === "משמרת לילה") {
+            titleDiv.style.backgroundColor = "#1e293b";
+            titleDiv.style.color = "#f8fafc";
+            titleDiv.style.borderColor = "#0f172a";
+        }
+    }
+
+    function toggleEquipmentDetails() {
+        const isMissing = document.querySelector('input[name="equipment"]:checked').value === "חוסר ציוד";
+        const box = document.getElementById('missing-equipment-box');
+        box.style.display = isMissing ? 'block' : 'none';
+    }
+
+    function openCurrentReport() {
+        const equipmentVal = document.querySelector('input[name="equipment"]:checked').value;
+        const missingVal = document.getElementById('missingDetails').value;
+        const equipmentText = (equipmentVal === "חוסר ציוד" && missingVal)
+            ? `⚠️ חוסר ציוד (${missingVal})`
+            : (equipmentVal === "תקין" ? "✅ תקין" : "⚠️ חוסר ציוד");
+
+        document.getElementById('modalShiftTitle').textContent = "דוח " + document.getElementById('shiftSelect').value;
+        document.getElementById('viewDate').textContent = document.getElementById('reportDate').value || "---";
+        document.getElementById('viewLeader').textContent = document.getElementById('shiftLeader').value || "---";
+        document.getElementById('viewEquipment').textContent = equipmentText;
+        document.getElementById('viewProcedure').innerText = document.getElementById('dailyProcedure').value || "---";
+        document.getElementById('viewTatlam').innerText = document.getElementById('tatlam').value || "---";
+        document.getElementById('viewRoutine').innerText = document.getElementById('routine').value || "---";
+        document.getElementById('viewExceptions').innerText = document.getElementById('exceptions').value || "---";
+
+        document.getElementById('reportModal').style.display = 'flex';
+    }
+
+    function closeCurrentReport() {
+        document.getElementById('reportModal').style.display = 'none';
+    }
+
+    document.getElementById('shiftForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ שולח לגיליון...";
+
+        const formData = {
+            action: "shiftReport",
+            date: document.getElementById('reportDate').value,
+            shift: document.getElementById('shiftSelect').value,
+            leader: document.getElementById('shiftLeader').value,
+            equipment: document.querySelector('input[name="equipment"]:checked').value,
+            missingDetails: document.getElementById('missingDetails').value,
+            dailyProcedure: document.getElementById('dailyProcedure').value,
+            tatlam: document.getElementById('tatlam').value,
+            routine: document.getElementById('routine').value,
+            exceptions: document.getElementById('exceptions').value
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert("✅ הדוח נשלח ונשמר בהצלחה בלשונית 'דוח משמרת'!");
+            btn.disabled = false;
+            btn.textContent = "שמור / הפק דוח משמרת";
+            openCurrentReport();
+        })
+        .catch(error => {
+            alert("❌ אירעה שגיאה בשליחה: " + error);
+            btn.disabled = false;
+            btn.textContent = "שמור / הפק דוח משמרת";
+        });
+    });
+</script>
+
+</body>
+</html>
