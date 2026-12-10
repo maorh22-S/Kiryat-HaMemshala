@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דוח משמרת - מערכת ביטחון</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 750px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .back-btn {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .back-btn:hover {
+            background-color: #475569;
+        }
+        /* הכותרת הגדולה בראש הדף */
+        #dynamic-shift-title {
+            text-align: center;
+            font-size: 36px;
+            font-weight: bold;
+            color: #0f172a;
+            background-color: #e0f2fe;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid #bae6fd;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        input[type="text"], input[type="date"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        .radio-group label {
+            font-weight: normal;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            cursor: pointer;
+        }
+        #missing-equipment-box {
+            display: none;
+            margin-top: 10px;
+            background-color: #fef2f2;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #fecaca;
+        }
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+        .row .form-group {
+            flex: 1;
+        }
+        .submit-btn {
+            width: 100%;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .submit-btn:hover {
+            background-color: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <a href="index.html" class="back-btn">⬅ חזרה לתפריט הראשי</a>
+        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+    </div>
+
+    <!-- טקסט גדול בראש הדף שמשתנה לפי הבחירה -->
+    <div id="dynamic-shift-title">משמרת בוקר</div>
+
+    <form id="shiftForm">
+        <!-- בחירת משמרת -->
+        <div class="form-group">
+            <label for="shiftSelect">בחר משמרת:</label>
+            <select id="shiftSelect" onchange="updateShiftTitle()">
+                <option value="משמרת בוקר">משמרת בוקר</option>
+                <option value="משמרת צהריים">משמרת צהריים</option>
+                <option value="משמרת לילה">משמרת לילה</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="reportDate">תאריך:</label>
+                <input type="date" id="reportDate" required>
+            </div>
+            <div class="form-group">
+                <label for="shiftLeader">שם הרמ"ש:</label>
+                <input type="text" id="shiftLeader" placeholder="הכנס שם מלא..." required>
+            </div>
+        </div>
+
+        <!-- בדיקת ציוד -->
+        <div class="form-group">
+            <label>בדיקת ציוד:</label>
+            <div class="radio-group">
+                <label>
+                    <input type="radio" name="equipment" value="תקין" checked onchange="toggleEquipmentDetails()">
+                    ✅ תקין
+                </label>
+                <label>
+                    <input type="radio" name="equipment" value="חוסר ציוד" onchange="toggleEquipmentDetails()">
+                    ⚠️ חוסר ציוד
+                </label>
+            </div>
+            <div id="missing-equipment-box">
+                <label for="missingDetails" style="color: #b91c1c;">פרט איזה ציוד חסר / לא תקין:</label>
+                <input type="text" id="missingDetails" placeholder="פרט כאן...">
+            </div>
+        </div>
+
+        <!-- נוהל יומי -->
+        <div class="form-group">
+            <label for="dailyProcedure">נוהל יומי:</label>
+            <textarea id="dailyProcedure" placeholder="הזן את הנוהל היומי שתורגל / הועבר..."></textarea>
+        </div>
+
+        <!-- תתל"מ ושוטף (אופציונלי מהדוח המקורי) -->
+        <div class="form-group">
+            <label for="tatlam">תתל"מ:</label>
+            <textarea id="tatlam" placeholder="פירוט תתל״מ..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="routine">שוטף:</label>
+            <textarea id="routine" placeholder="אירועים שוטפים במהלך המשמרת..."></textarea>
+        </div>
+
+        <!-- הערות וחריגים למשמרת -->
+        <div class="form-group">
+            <label for="exceptions">הערות וחריגים למשמרת:</label>
+            <textarea id="exceptions" placeholder="הזן הערות וחריגים (או רשום 'ללא חריגים')..."></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn">שמור / הפק דוח משמרת</button>
+    </form>
+</div>
+
+<script>
+    // הגדרת תאריך נוכחי כברירת מחדל
+    document.getElementById('reportDate').valueAsDate = new Date();
+
+    // עדכון הכותרת הגדולה בראש הדף בעת שינוי משמרת
+    function updateShiftTitle() {
+        const select = document.getElementById('shiftSelect');
+        const titleDiv = document.getElementById('dynamic-shift-title');
+        titleDiv.textContent = select.value;
+
+        // שינוי צבע עדין לפי משמרת לנוחות ויזואלית
+        if (select.value === "משמרת בוקר") {
+            titleDiv.style.backgroundColor = "#e0f2fe";
+            titleDiv.style.color = "#0369a1";
+            titleDiv.style.borderColor = "#bae6fd";
+        } else if (select.value === "משמרת צהריים") {
+            titleDiv.style.backgroundColor = "#fef3c7";
+            titleDiv.style.color = "#b45309";
+            titleDiv.style.borderColor = "#fde68a";
+        } else if (select.value === "משמרת לילה") {
+            titleDiv.style.backgroundColor = "#1e293b";
+            titleDiv.style.color = "#f8fafc";
+            titleDiv.style.borderColor = "#0f172a";
+        }
+    }
+
+    // הצגת/הסתרת שדה פירוט חוסר ציוד
+    function toggleEquipmentDetails() {
+        const isMissing = document.querySelector('input[name="equipment"]:checked').value === "חוסר ציוד";
+        const box = document.getElementById('missing-equipment-box');
+        box.style.display = isMissing ? 'block' : 'none';
+    }
+
+    // טיפול בשליחת הטופס
+    document.getElementById('shiftForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        alert('הדוח נשמר בהצלחה! (כאן ניתן לחבר לשליחה לוואטסאפ, הדפסה או שמירה ב-Database)');
+        window.print(); // פותח חלון הדפסה / שמירה כ-PDF
+    });
+</script>
+
+</body>
+</html>
