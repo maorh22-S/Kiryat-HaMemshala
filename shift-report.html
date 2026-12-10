@@ -44,7 +44,6 @@
         .back-btn:hover {
             background-color: #475569;
         }
-        /* הכותרת הגדולה בראש הדף */
         #dynamic-shift-title {
             text-align: center;
             font-size: 36px;
@@ -55,6 +54,7 @@
             border-radius: 8px;
             margin-bottom: 25px;
             border: 1px solid #bae6fd;
+            transition: all 0.2s ease;
         }
         .form-group {
             margin-bottom: 20px;
@@ -146,8 +146,6 @@
         .preview-btn:hover {
             background-color: #475569;
         }
-
-        /* חלון צפייה בדוח המשמרת הנוכחי */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -201,15 +199,13 @@
 
 <div class="container">
     <div class="top-bar">
-        <a href="index.html" class="back-btn">⬅ חזרה לתפריט הראשי</a>
+        <a href="index.html" class="back-btn">חזרה לתפריט הראשי ⬅</a>
         <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
     </div>
 
-    <!-- טקסט גדול בראש הדף שמשתנה לפי הבחירה -->
     <div id="dynamic-shift-title">משמרת בוקר</div>
 
     <form id="shiftForm">
-        <!-- בחירת משמרת -->
         <div class="form-group">
             <label for="shiftSelect">בחר משמרת:</label>
             <select id="shiftSelect" onchange="updateShiftTitle()">
@@ -230,7 +226,6 @@
             </div>
         </div>
 
-        <!-- בדיקת ציוד -->
         <div class="form-group">
             <label>בדיקת ציוד:</label>
             <div class="radio-group">
@@ -249,13 +244,11 @@
             </div>
         </div>
 
-        <!-- נוהל יומי -->
         <div class="form-group">
             <label for="dailyProcedure">נוהל יומי:</label>
             <textarea id="dailyProcedure" placeholder="הזן את הנוהל היומי שתורגל / הועבר..."></textarea>
         </div>
 
-        <!-- תתל"מ ושוטף -->
         <div class="form-group">
             <label for="tatlam">תתל"מ:</label>
             <textarea id="tatlam" placeholder="פירוט תתל״מ..."></textarea>
@@ -266,7 +259,6 @@
             <textarea id="routine" placeholder="אירועים שוטפים במהלך המשמרת..."></textarea>
         </div>
 
-        <!-- הערות וחריגים למשמרת -->
         <div class="form-group">
             <label for="exceptions">הערות וחריגים למשמרת:</label>
             <textarea id="exceptions" placeholder="הזן הערות וחריגים ..."></textarea>
@@ -278,11 +270,10 @@
         </div>
     </form>
 </div>
-
-<!-- חלון צפייה בדוח המשמרת הנוכחי -->
 <div id="reportModal" class="modal-overlay">
     <div class="modal-content">
         <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px;">
+            <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
             <div style="font-size: 18px; font-weight: bold;">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
             <h2 id="modalShiftTitle" style="margin: 10px 0 0 0; color: #0369a1;"></h2>
         </div>
@@ -305,7 +296,7 @@
 </div>
 
 <script>
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+    const GOOGLE_SCRIPT_URL = "https://google.com";
 
     document.getElementById('reportDate').valueAsDate = new Date();
 
