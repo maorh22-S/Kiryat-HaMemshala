@@ -196,51 +196,14 @@
             <input type="text" id="closeLeader" placeholder="הכנס שם מלא..." required>
         </div>
     </div>
-    <!-- פס התקדמות -->
-    <div class="progress-wrapper">
-        <div class="progress-bar" id="progressBar"></div>
-        <div class="progress-text" id="progressText">0 מתוך 8 משימות בוצעו (0%)</div>
-    </div>
-
-    <!-- רשימת משימות לסגירת מתקן -->
+        <!-- רשימת משימות דינמית שנטענת מעמודה K בגיליון -->
     <ul class="checklist" id="taskList">
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>סריקה מלאה בכל הקומות, המשרדים והשירותים לוודא שאין שוהים במבנה</span>
-        </li>
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>בדיקת נעילת חלונות ודלתות חיצוניות ויציאות חירום</span>
-        </li>
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>כיבוי תאורה, מזגנים ומכשירים חשמליים באזורים הציבוריים</span>
-        </li>
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>בדיקת תקינות מצלמות אבטחה ומערכות גילוי אש במוקד</span>
-        </li>
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>איסוף והפקדת מפתחות, מכשירי קשר וציוד אבטחה בארון ייעודי</span>
-        </li>
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>סגירת שערים חשמליים, מחסומי חניון וכניסות ראשיות</span>
-        </li>
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>דריכת מערכת אזעקה ווידוא קבלת חיווי תקין במוקד</span>
-        </li>
-        <li class="checklist-item" onclick="toggleTask(this)">
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>דיווח סגירת מתקן למוקד ארצי / קב"ט מחוזי</span>
-        </li>
+        <li style="text-align:center; padding:15px; color:#64748b;">🔄 טוען רשימת משימות מהגיליון...</li>
     </ul>
 
-    <!-- הוספת משימה נוספת במידת הצורך -->
+    <!-- הוספת משימה נקודתית למשמרת הנוכחית -->
     <div class="add-task-row no-print">
-        <input type="text" id="newTaskInput" placeholder="הוסף משימה נוספת לרשימה...">
+        <input type="text" id="newTaskInput" placeholder="הוסף משימה נקודתית להיום...">
         <button type="button" class="add-btn" onclick="addNewTask()">+ הוסף משימה</button>
     </div>
 
@@ -249,18 +212,52 @@
         <textarea id="closeNotes" rows="3" placeholder="פרט אם נותר ציוד, תקלת נעילה או דגשים למשמרת בוקר..."></textarea>
     </div>
 
-    <button type="button" class="submit-btn no-print" onclick="finishClosing()">🖨️ סיים והפק דוח סגירת מתקן</button>
+    <button type="button" id="finishBtn" class="submit-btn no-print" onclick="finishClosing()">📤 שלח ותעד סגירת מתקן</button>
 </div>
 
 <script>
-    // הגדרת תאריך ושעה נוכחיים כברירת מחדל
+    const GOOGLE_SCRIPT_URL = "https://google.com";
+
     const now = new Date();
     document.getElementById('closeDate').valueAsDate = now;
     document.getElementById('closeTime').value = now.toTimeString().slice(0, 5);
 
-    function toggleTask(liElement) {
+    // טעינת רשימת המשימות מעמודה K בגיליון
+    window.addEventListener('DOMContentLoaded', () => {
+        fetch(GOOGLE_SCRIPT_URL)
+            .then(res => res.json())
+            .then(data => {
+                const list = document.getElementById('taskList');
+                list.innerHTML = '';
+                const tasks = data.closingTasks || [];
+
+                if (tasks.length === 0) {
+                    list.innerHTML = '<li style="text-align:center; color:#b91c1c;">לא נמצאו משימות בעמודה K בגיליון</li>';
+                    return;
+                }
+
+                tasks.forEach(taskText => createTaskItem(taskText));
+                updateProgress();
+            })
+            .catch(() => {
+                document.getElementById('taskList').innerHTML = '<li style="text-align:center; color:#b91c1c;">שגיאה בטעינת המשימות מהגיליון</li>';
+            });
+    });
+
+    function createTaskItem(text) {
+        const li = document.createElement('li');
+        li.className = 'checklist-item';
+        li.onclick = function(e) { toggleTask(this, e); };
+        li.innerHTML = `
+            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement, event)">
+            <span>${text}</span>
+        `;
+        document.getElementById('taskList').appendChild(li);
+    }
+
+    function toggleTask(liElement, e) {
         const checkbox = liElement.querySelector('input[type="checkbox"]');
-        if (event.target !== checkbox) {
+        if (e && e.target !== checkbox) {
             checkbox.checked = !checkbox.checked;
         }
         liElement.classList.toggle('completed', checkbox.checked);
@@ -282,29 +279,76 @@
         const text = input.value.trim();
         if (!text) return;
 
-        const li = document.createElement('li');
-        li.className = 'checklist-item';
-        li.onclick = function() { toggleTask(this); };
-        li.innerHTML = `
-            <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement)">
-            <span>${text}</span>
-        `;
-        document.getElementById('taskList').appendChild(li);
+        createTaskItem(text);
         input.value = '';
         updateProgress();
     }
 
     function finishClosing() {
-        const allCheckboxes = document.querySelectorAll('#taskList input[type="checkbox"]');
-        const checkedCount = document.querySelectorAll('#taskList input[type="checkbox"]:checked').length;
+        const date = document.getElementById('closeDate').value;
+        const time = document.getElementById('closeTime').value;
+        const leader = document.getElementById('closeLeader').value.trim();
+        const notes = document.getElementById('closeNotes').value.trim();
 
-        if (checkedCount < allCheckboxes.length) {
-            const proceed = confirm(`⚠️ שים לב: בוצעו רק ${checkedCount} מתוך ${allCheckboxes.length} משימות. להמשיך בכל זאת להפקת הדוח?`);
+        if (!date || !time || !leader) {
+            alert("נא למלא תאריך, שעת סגירה ושם אחמ״ש סוגר.");
+            return;
+        }
+
+        const items = document.querySelectorAll('#taskList .checklist-item');
+        const uncompleted = [];
+        items.forEach(item => {
+            const cb = item.querySelector('input[type="checkbox"]');
+            if (!cb.checked) {
+                uncompleted.push(item.querySelector('span').textContent.trim());
+            }
+        });
+
+        const hasIssues = uncompleted.length > 0 || notes.length > 0;
+        const statusText = hasIssues 
+            ? `⚠️ נסגר עם הערות / חוסרים (${items.length - uncompleted.length}/${items.length})` 
+            : `✅ נסגר תקין (${items.length}/${items.length})`;
+
+        if (uncompleted.length > 0) {
+            const proceed = confirm(`⚠️ שים לב: ${uncompleted.length} משימות לא סומנו כבוצעו. לשלוח ולתעד בגיליון בכל זאת?`);
             if (!proceed) return;
         }
-        window.print();
+
+        const btn = document.getElementById('finishBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ מתעד בגיליון...";
+
+        const formData = {
+            action: "closingReport",
+            date: date,
+            time: time,
+            leader: leader,
+            status: statusText,
+            missingTasks: uncompleted.length > 0 ? uncompleted.join(" | ") : "הכל בוצע",
+            notes: notes || "ללא בעיות"
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert("✅ דוח סגירת המתקן תועד בהצלחה בגיליון!");
+            btn.disabled = false;
+            btn.textContent = "📤 שלח ותעד סגירת מתקן";
+            window.print();
+        })
+        .catch(error => {
+            alert("❌ אירעה שגיאה בשליחה: " + error);
+            btn.disabled = false;
+            btn.textContent = "📤 שלח ותעד סגירת מתקן";
+        });
     }
 </script>
 
 </body>
 </html>
+
+
