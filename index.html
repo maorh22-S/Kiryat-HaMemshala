@@ -71,10 +71,80 @@
             font-size: 28px;
             margin-bottom: 8px;
         }
+        .bottom-actions {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        .archive-btn {
+            background-color: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .archive-btn:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: right;
+            color: #1e293b;
+        }
+        .filter-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 15px;
+        }
+        .filter-group { flex: 1; min-width: 160px; }
+        .filter-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; }
+        .filter-group select, .filter-group input {
+            width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; box-sizing: border-box;
+        }
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .report-table th, .report-table td { border: 1px solid #94a3b8; padding: 10px; text-align: right; vertical-align: top; }
+        .report-table th { background-color: #f1f5f9; width: 30%; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-print { flex: 1; background: #2563eb; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-close { flex: 1; background: #64748b; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        @media print {
+            body * { visibility: hidden; }
+            #archiveModal, #archiveModal * { visibility: visible; }
+            #archiveModal { position: absolute; left: 0; top: 0; background: none; }
+            .no-print { display: none !important; }
+        }
     </style>
 </head>
 <body>
-
 <div class="container">
     <h1>מערכת דיווחים וניהול ביטחון</h1>
     <p class="subtitle">בחר את הדוח או המערכת הרצויה</p>
@@ -110,7 +180,186 @@
             דוח סגירת מתקן
         </a>
     </div>
+
+    <div class="bottom-actions">
+        <button type="button" class="archive-btn" onclick="openArchiveModal()">🖨️ הפקת דוח שמור מהגיליון</button>
+    </div>
 </div>
+
+<div id="archiveModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="no-print">
+            <h3 style="margin-top: 0; color: #0f172a;">📂 שליפה והפקת דוח מהמאגר</h3>
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label>1. סוג הדוח:</label>
+                    <select id="reportTypeSelect" onchange="filterArchiveReports()">
+                        <option value="shift">📋 דוח משמרת</option>
+                        <option value="incident">🚨 דוח אירוע</option>
+                        <option value="closing">🔒 דוח סגירת מתקן</option>
+                        <option value="notes">⏱️ איחורים ומשמעת</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>2. סינון לפי תאריך (אופציונלי):</label>
+                    <input type="date" id="reportDateFilter" onchange="filterArchiveReports()">
+                </div>
+                <div class="filter-group" style="flex: 2; min-width: 240px;">
+                    <label>3. בחר דוח מהרשימה:</label>
+                    <select id="reportItemSelect" onchange="renderSelectedReport()">
+                        <option value="">-- טוען נתונים מהגיליון... --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div id="printableReportArea" style="display: none;">
+            <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px;">
+                <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
+                <div style="font-size: 18px; font-weight: bold;">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
+                <h2 id="archiveDocTitle" style="margin: 8px 0 0 0; color: #1e3a8a;"></h2>
+            </div>
+            <table class="report-table" id="archiveDocTable"></table>
+        </div>
+
+        <div class="modal-btns no-print">
+            <button type="button" class="btn-print" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" class="btn-close" onclick="closeArchiveModal()">סגור</button>
+        </div>
+    </div>
+</div>
+<script>
+    const GOOGLE_SCRIPT_URL = "https://google.com";
+    let archiveData = null;
+    let currentFilteredList = [];
+
+    function openArchiveModal() {
+        document.getElementById('archiveModal').style.display = 'flex';
+        if (!archiveData) {
+            fetch(GOOGLE_SCRIPT_URL)
+                .then(res => res.json())
+                .then(data => {
+                    archiveData = data;
+                    filterArchiveReports();
+                })
+                .catch(() => {
+                    document.getElementById('reportItemSelect').innerHTML = '<option value="">שגיאה בטעינת הנתונים</option>';
+                });
+        } else {
+            filterArchiveReports();
+        }
+    }
+
+    function closeArchiveModal() {
+        document.getElementById('archiveModal').style.display = 'none';
+    }
+
+    function normalizeDateForMatch(dateStr) {
+        if (!dateStr) return '';
+        if (dateStr.includes('/')) {
+            const p = dateStr.split('/');
+            if (p.length === 3) return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+        }
+        return dateStr;
+    }
+
+    function filterArchiveReports() {
+        if (!archiveData) return;
+        const type = document.getElementById('reportTypeSelect').value;
+        const dateFilter = document.getElementById('reportDateFilter').value;
+        const itemSelect = document.getElementById('reportItemSelect');
+        document.getElementById('printableReportArea').style.display = 'none';
+
+        let rawList = [];
+        if (type === 'shift') rawList = archiveData.shiftReports || [];
+        if (type === 'incident') rawList = archiveData.incidentReports || [];
+        if (type === 'closing') rawList = archiveData.closingReports || [];
+        if (type === 'notes') rawList = archiveData.notes || [];
+
+        currentFilteredList = [...rawList].reverse().filter(item => {
+            if (!dateFilter) return true;
+            return normalizeDateForMatch(item.date) === dateFilter;
+        });
+
+        itemSelect.innerHTML = '';
+        if (currentFilteredList.length === 0) {
+            itemSelect.innerHTML = '<option value="">לא נמצאו דוחות מתאימים</option>';
+            return;
+        }
+
+        currentFilteredList.forEach((item, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            if (type === 'shift') opt.textContent = `${item.date} | ${item.shift} (אחמ"ש: ${item.leader})`;
+            if (type === 'incident') opt.textContent = `${item.date} (${item.time}) | ${item.type} - ${item.location}`;
+            if (type === 'closing') opt.textContent = `${item.date} (${item.time}) | סוגר: ${item.leader} (${item.status})`;
+            if (type === 'notes') {
+                const emp = (archiveData.employees || []).find(e => String(e.id) === String(item.empId));
+                opt.textContent = `${item.date} | ${emp ? emp.name : 'עובד'} - ${item.text.slice(0, 30)}...`;
+            }
+            itemSelect.appendChild(opt);
+        });
+
+        renderSelectedReport();
+    }
+
+    function renderSelectedReport() {
+        const idx = document.getElementById('reportItemSelect').value;
+        if (idx === '' || !currentFilteredList[idx]) return;
+
+        const type = document.getElementById('reportTypeSelect').value;
+        const item = currentFilteredList[idx];
+        const titleEl = document.getElementById('archiveDocTitle');
+        const tableEl = document.getElementById('archiveDocTable');
+        let rowsHtml = '';
+
+        if (type === 'shift') {
+            titleEl.textContent = `דוח ${item.shift}`;
+            rowsHtml = `
+                <tr><th>תאריך משמרת</th><td>${item.date}</td></tr>
+                <tr><th>אחמ"ש</th><td>${item.leader}</td></tr>
+                <tr><th>בדיקת ציוד</th><td>${item.equipment} ${item.missingDetails ? '(' + item.missingDetails + ')' : ''}</td></tr>
+                <tr><th>נוהל יומי</th><td>${item.dailyProcedure || '---'}</td></tr>
+                <tr><th>תתל"מ</th><td>${item.tatlam || '---'}</td></tr>
+                <tr><th>שוטף</th><td>${item.routine || '---'}</td></tr>
+                <tr><th>הערות וחריגים</th><td>${item.exceptions || '---'}</td></tr>
+            `;
+        } else if (type === 'incident') {
+            titleEl.textContent = `דוח אירוע - ${item.type}`;
+            rowsHtml = `
+                <tr><th>תאריך ושעה</th><td>${item.date} | ${item.time}</td></tr>
+                <tr><th>מיקום האירוע</th><td>${item.location}</td></tr>
+                <tr><th>מדווח / אחמ"ש</th><td>${item.reporter}</td></tr>
+                <tr><th>פרטי מעורבים</th><td>${item.involved || 'ללא'}</td></tr>
+                <tr><th>תיאור האירוע</th><td>${item.description}</td></tr>
+                <tr><th>פעולות שננקטו</th><td>${item.actions || '---'}</td></tr>
+                <tr><th>בוצע כח סביר</th><td>${item.force || 'לא'}</td></tr>
+                <tr><th>פונו פצועים</th><td>${item.injured || 'לא'}</td></tr>
+            `;
+        } else if (type === 'closing') {
+            titleEl.textContent = `דוח סגירת מתקן`;
+            rowsHtml = `
+                <tr><th>תאריך ושעת סגירה</th><td>${item.date} | ${item.time}</td></tr>
+                <tr><th>אחמ"ש סוגר</th><td>${item.leader}</td></tr>
+                <tr><th>סטטוס סגירה</th><td>${item.status}</td></tr>
+                <tr><th>משימות שלא בוצעו</th><td>${item.missingTasks}</td></tr>
+                <tr><th>הערות ובעיות</th><td>${item.notes}</td></tr>
+            `;
+        } else if (type === 'notes') {
+            const emp = (archiveData.employees || []).find(e => String(e.id) === String(item.empId));
+            titleEl.textContent = `תיעוד משמעת / הערה`;
+            rowsHtml = `
+                <tr><th>תאריך</th><td>${item.date}</td></tr>
+                <tr><th>שם העובד</th><td>${emp ? emp.name : 'לא ידוע'} (${emp ? emp.role : ''})</td></tr>
+                <tr><th>תוכן ההערה</th><td>${item.text}</td></tr>
+                <tr><th>נרשם ע"י</th><td>${item.author}</td></tr>
+            `;
+        }
+
+        tableEl.innerHTML = rowsHtml;
+        document.getElementById('printableReportArea').style.display = 'block';
+    }
+</script>
 
 </body>
 </html>
