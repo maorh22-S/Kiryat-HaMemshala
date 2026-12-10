@@ -247,7 +247,7 @@
 
         const btn = document.querySelector('.submit-btn');
         btn.disabled = true;
-        btn.textContent = "⏳ שולח לגיליון...";
+        btn.textContent = "⏳ שולח ...";
 
         const formData = {
             action: "shiftReport",
@@ -269,7 +269,7 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
-            alert("✅ הדוח נשלח ונשמר בהצלחה בגיליון!");
+            alert("✅ הדוח נשלח ונשמר בהצלחה !");
             btn.disabled = false;
             btn.textContent = "שמור / הפק דוח משמרת";
         })
