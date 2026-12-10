@@ -237,12 +237,49 @@
         box.style.display = isMissing ? 'block' : 'none';
     }
 
-    // טיפול בשליחת הטופס
+        // הדבק כאן את כתובת ה-/exec מתוך notes.html
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+
+
+    // טיפול בשליחת הטופס לגיליון המאגר
     document.getElementById('shiftForm').addEventListener('submit', function(e) {
         e.preventDefault();
-        alert('הדוח נשמר בהצלחה! (כאן ניתן לחבר לשליחה לוואטסאפ, הדפסה או שמירה ב-Database)');
-        window.print(); // פותח חלון הדפסה / שמירה כ-PDF
+
+        const btn = document.querySelector('.submit-btn');
+        btn.disabled = true;
+        btn.textContent = "⏳ שולח לגיליון...";
+
+        const formData = {
+            action: "shiftReport",
+            date: document.getElementById('reportDate').value,
+            shift: document.getElementById('shiftSelect').value,
+            leader: document.getElementById('shiftLeader').value,
+            equipment: document.querySelector('input[name="equipment"]:checked').value,
+            missingDetails: document.getElementById('missingDetails').value,
+            dailyProcedure: document.getElementById('dailyProcedure').value,
+            tatlam: document.getElementById('tatlam').value,
+            routine: document.getElementById('routine').value,
+            exceptions: document.getElementById('exceptions').value
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert("✅ הדוח נשלח ונשמר בהצלחה בגיליון!");
+            btn.disabled = false;
+            btn.textContent = "שמור / הפק דוח משמרת";
+        })
+        .catch(error => {
+            alert("❌ שגיאה בשליחה: " + error);
+            btn.disabled = false;
+            btn.textContent = "שמור / הפק דוח משמרת";
+        });
     });
+
 </script>
 
 </body>
