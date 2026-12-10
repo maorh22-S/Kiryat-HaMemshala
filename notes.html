@@ -7,6 +7,31 @@
   <style>
     body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; color: #333; }
     .wrapper { max-width: 1050px; margin: auto; }
+    .top-bar {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+    }
+    .back-btn {
+      background-color: #64748b;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .back-btn:hover {
+      background-color: #475569;
+    }
     h2 { margin-top: 0; color: #1a73e8; text-align: center; }
     .grid { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
     .panel { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex: 1; min-width: 300px; box-sizing: border-box; }
@@ -29,13 +54,12 @@
 </head>
 <body>
   <div class="wrapper">
-    <h2>ניהול עובדים והערות</h2>
-    <div id="loader" class="loader">טוען נתונים...</div>
-    <div class="container">
     <div class="top-bar">
-        <a href="index.html" class="back-btn">⬅ חזרה לתפריט הראשי</a>
+      <a href="index.html" class="back-btn">חזרה לתפריט הראשי ⬅</a>
     </div>
 
+    <h2>ניהול עובדים והערות</h2>
+    <div id="loader" class="loader">טוען נתונים...</div>
     
     <div id="app" class="grid hidden">
       <div class="panel">
@@ -71,29 +95,30 @@
         <div id="monthsContainer"></div>
       </div>
     </div>
-  </div>
-  <div class="panel" style="margin-top: 25px;">
-    <h3 style="margin-top: 0;">סיכום הערות - חודש נוכחי (<span id="currentMonthTitle"></span>)</h3>
-    <div style="overflow-x: auto;">
+
+    <div class="panel" style="margin-top: 25px;">
+      <h3 style="margin-top: 0;">סיכום הערות - חודש נוכחי (<span id="currentMonthTitle"></span>)</h3>
+      <div style="overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;">
-            <thead>
-                <tr style="background-color: #f1f5f9; text-align: right;">
-                    <th style="border: 1px solid #e1e4e8; padding: 10px;">תאריך</th>
-                    <th style="border: 1px solid #e1e4e8; padding: 10px;">שם העובד</th>
-                    <th style="border: 1px solid #e1e4e8; padding: 10px;">תפקיד</th>
-                    <th style="border: 1px solid #e1e4e8; padding: 10px;">תוכן ההערה</th>
-                    <th style="border: 1px solid #e1e4e8; padding: 10px;">נרשם ע"י</th>
-                </tr>
-            </thead>
-            <tbody id="monthlySummaryBody">
-                <tr><td colspan="5" style="text-align: center; padding: 15px;">טוען נתונים...</td></tr>
-            </tbody>
+          <thead>
+            <tr style="background-color: #f1f5f9; text-align: right;">
+              <th style="border: 1px solid #e1e4e8; padding: 10px;">תאריך</th>
+              <th style="border: 1px solid #e1e4e8; padding: 10px;">שם העובד</th>
+              <th style="border: 1px solid #e1e8ed; padding: 10px;">תפקיד</th>
+              <th style="border: 1px solid #e1e4e8; padding: 10px;">תוכן ההערה</th>
+              <th style="border: 1px solid #e1e4e8; padding: 10px;">נרשם ע"י</th>
+            </tr>
+          </thead>
+          <tbody id="monthlySummaryBody">
+            <tr><td colspan="5" style="text-align: center; padding: 15px;">טוען נתונים...</td></tr>
+          </tbody>
         </table>
+      </div>
     </div>
-</div>
+  </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+    const SCRIPT_URL = "https://google.com";
     let allEmployees = [];
     let allNotes = [];
 
@@ -113,7 +138,7 @@
       
       const roles = [...new Set(allEmployees.map(e => e.role))].sort();
       const roleSelect = document.getElementById('roleSelect');
-      roleSelect.innerHTML = '<option value="">-- בחר תפקיד --</option>';
+      roleSelect.innerHTML = '<option value="">-- כל התפקידים --</option>';
       roles.forEach(r => {
         const opt = document.createElement('option');
         opt.value = r;
@@ -121,6 +146,7 @@
         roleSelect.appendChild(opt);
       });
 
+      filterEmployees();
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
       renderMonthlySummary();
@@ -158,6 +184,15 @@
       return dateStr;
     }
 
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '';
+      if (dateStr.includes('-')) {
+        const p = dateStr.split('-');
+        if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`;
+      }
+      return dateStr;
+    }
+
     function showEmployee() {
       const empId = document.getElementById('empSelect').value;
       if (!empId) {
@@ -171,6 +206,8 @@
 
       document.getElementById('dName').textContent = emp.name;
       document.getElementById('dRole').textContent = emp.role;
+      document.getElementById('empFormSection').classList.remove('hidden');
+      document.getElementById('notesPanel').classList.remove('hidden');
 
       const empNotes = allNotes.filter(n => String(n.empId) === String(empId)).reverse();
       const container = document.getElementById('monthsContainer');
@@ -192,124 +229,22 @@
           return b.localeCompare(a);
         });
 
-        months.forEach((month, idx) => {
-          const list = grouped[month];
-          const details = document.createElement('details');
-          if (idx === 0) details.setAttribute('open', '');
+        months.forEach((m, idx) => {
+          const det = document.createElement('details');
+          if (idx === 0) det.open = true;
 
-          const summary = document.createElement('summary');
-          summary.innerHTML = `<span>חודש ${month}</span><span class="badge">${list.length} הערות</span>`;
-          details.appendChild(summary);
+          const sum = document.createElement('summary');
+          sum.innerHTML = `<span>חודש ${m}</span> <span class="badge">${grouped[m].length}</span>`;
+          det.appendChild(sum);
 
-          const table = document.createElement('table');
-          table.innerHTML = '<thead><tr><th>תאריך</th><th>הערה</th><th>נרשם ע"י</th></tr></thead>';
+          const tbl = document.createElement('table');
+          tbl.innerHTML = `<thead><tr><th>תאריך</th><th>הערה</th><th>נרשם ע"י</th></tr></thead>`;
           const tbody = document.createElement('tbody');
 
-          list.forEach(n => {
+          grouped[m].forEach(note => {
             const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${n.date}</td><td>${n.text}</td><td>${n.author}</td>`;
+            tr.innerHTML = `<td>${formatDisplayDate(note.date)}</td><td>${note.text}</td><td>${note.author}</td>`;
             tbody.appendChild(tr);
           });
 
-          table.appendChild(tbody);
-          details.appendChild(table);
-          container.appendChild(details);
-        });
-      }
-
-      document.getElementById('empFormSection').classList.remove('hidden');
-      document.getElementById('notesPanel').classList.remove('hidden');
-    }
-
-    function submitNote() {
-      const empId = document.getElementById('empSelect').value;
-      const date = document.getElementById('noteDate').value;
-      const text = document.getElementById('noteText').value.trim();
-      const author = document.getElementById('noteAuthor').value.trim();
-
-      if (!text || !author) {
-        alert('נא למלא גם את תוכן ההערה וגם את שם הכותב');
-        return;
-      }
-
-      const btn = document.getElementById('saveBtn');
-      btn.disabled = true;
-      btn.textContent = 'שומר...';
-
-      fetch(SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ empId, date, text, author })
-      })
-      .then(res => res.json())
-      .then(updatedData => {
-        allEmployees = updatedData.employees || [];
-        allNotes = updatedData.notes || [];
-        document.getElementById('noteText').value = '';
-        btn.disabled = false;
-        btn.textContent = 'שמור הערה';
-        showEmployee();
-        renderMonthlySummary();
-
-      })
-      .catch(err => {
-        alert('שגיאה בשמירה: ' + err.message);
-        btn.disabled = false;
-        btn.textContent = 'שמור הערה';
-      });
-    }
-      function renderMonthlySummary() {
-    const tbody = document.getElementById('monthlySummaryBody');
-    const titleSpan = document.getElementById('currentMonthTitle');
-    
-    const now = new Date();
-    const currentMonth = now.getMonth() + 1; // 1 עד 12
-    const currentYear = now.getFullYear();
-
-    const monthNames = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
-    titleSpan.textContent = `${monthNames[currentMonth - 1]} ${currentYear}`;
-
-    // פונקציית עזר לפענוח תאריך (תומכת גם ב-DD/MM/YYYY וגם ב-YYYY-MM-DD)
-    function parseNoteDate(dateStr) {
-        if (!dateStr) return null;
-        const clean = String(dateStr).split('T')[0];
-        if (clean.includes('/')) {
-            const p = clean.split('/');
-            if (p.length === 3) return { month: parseInt(p[1], 10), year: parseInt(p[2], 10), sortVal: `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`, display: clean };
-        }
-        if (clean.includes('-')) {
-            const p = clean.split('-');
-            if (p.length === 3) return { month: parseInt(p[1], 10), year: parseInt(p[0], 10), sortVal: clean, display: `${p[2]}/${p[1]}/${p[0]}` };
-        }
-        return null;
-    }
-
-    const monthlyNotes = allNotes.map(note => ({ ...note, parsed: parseNoteDate(note.date) }))
-        .filter(n => n.parsed && n.parsed.month === currentMonth && n.parsed.year === currentYear);
-
-    if (monthlyNotes.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 15px; color: #777;">אין הערות בחודש הנוכחי.</td></tr>';
-        return;
-    }
-
-    // מיון מהתאריך החדש לישן
-    monthlyNotes.sort((a, b) => b.parsed.sortVal.localeCompare(a.parsed.sortVal));
-
-    tbody.innerHTML = monthlyNotes.map(note => {
-        const emp = allEmployees.find(e => String(e.id) === String(note.empId) || e.name === note.empName) || { name: note.empName || 'לא ידוע', role: '-' };
-        return `
-            <tr>
-                <td style="border: 1px solid #e1e4e8; padding: 10px;">${note.parsed.display}</td>
-                <td style="border: 1px solid #e1e4e8; padding: 10px;"><strong>${emp.name}</strong></td>
-                <td style="border: 1px solid #e1e4e8; padding: 10px;">${emp.role}</td>
-                <td style="border: 1px solid #e1e4e8; padding: 10px;">${note.text || note.content || note.noteText || ''}</td>
-                <td style="border: 1px solid #e1e4e8; padding: 10px;">${note.author || note.recordedBy || note.noteAuthor || ''}</td>
-            </tr>
-        `;
-    }).join('');
-
-    }
-  </script>
-</body>
-  
-
-</html>
+          tbl.appendChild(tbody);
