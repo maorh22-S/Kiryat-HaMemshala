@@ -196,6 +196,7 @@
                     <select id="reportTypeSelect" onchange="filterArchiveReports()">
                         <option value="shift">📋 דוח משמרת</option>
                         <option value="incident">🚨 דוח אירוע</option>
+                        <option value="delay">🫸 דוח עיכוב</option>
                         <option value="closing">🔒 דוח סגירת מתקן</option>
                         <option value="notes">⏱️ איחורים ומשמעת</option>
                     </select>
@@ -273,6 +274,7 @@
         let rawList = [];
         if (type === 'shift') rawList = archiveData.shiftReports || [];
         if (type === 'incident') rawList = archiveData.incidentReports || [];
+        if (type === 'delay') rawList = archiveData.delayReports || [];
         if (type === 'closing') rawList = archiveData.closingReports || [];
         if (type === 'notes') rawList = archiveData.notes || [];
 
@@ -292,6 +294,7 @@
             opt.value = index;
             if (type === 'shift') opt.textContent = `${item.date} | ${item.shift} (אחמ"ש: ${item.leader})`;
             if (type === 'incident') opt.textContent = `${item.date} (${item.time}) | ${item.type} - ${item.location}`;
+            if (type === 'delay') opt.textContent = `${item.date} (${item.startTime}) | ${item.personName} - ${item.location}`;
             if (type === 'closing') opt.textContent = `${item.date} (${item.time}) | סוגר: ${item.leader} (${item.status})`;
             if (type === 'notes') {
                 const emp = (archiveData.employees || []).find(e => String(e.id) === String(item.empId));
@@ -336,6 +339,19 @@
                 <tr><th>בוצע כח סביר</th><td>${item.force || 'לא'}</td></tr>
                 <tr><th>פונו פצועים</th><td>${item.injured || 'לא'}</td></tr>
             `;
+        } else if (type === 'delay') {
+            titleEl.textContent = `דו"ח עיכוב`;
+            rowsHtml = `
+                <tr><th>תאריך</th><td>${item.date}</td></tr>
+                <tr><th>שעות עיכוב</th><td>התחלה: ${item.startTime} | סיום: ${item.endTime || '---'}</td></tr>
+                <tr><th>שם המעוכב</th><td>${item.personName}</td></tr>
+                <tr><th>ת"ז / דרכון</th><td>${item.personId}</td></tr>
+                <tr><th>מיקום העיכוב</th><td>${item.location}</td></tr>
+                <tr><th>מאבטח / אחמ"ש מעכב</th><td>${item.officer}</td></tr>
+                <tr><th>עילת העיכוב</th><td>${item.reason}</td></tr>
+                <tr><th>אופן סיום העיכוב</th><td>${item.outcome || '---'}</td></tr>
+            `;
+
         } else if (type === 'closing') {
             titleEl.textContent = `דוח סגירת מתקן`;
             rowsHtml = `
