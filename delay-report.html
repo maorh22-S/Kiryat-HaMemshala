@@ -209,7 +209,7 @@
 
         const btn = document.getElementById('submitBtn');
         btn.disabled = true;
-        btn.textContent = "⏳ שולח לגיליון...";
+        btn.textContent = "⏳ שולח למאגר...";
 
         const formData = {
             action: "delayReport",
@@ -231,7 +231,7 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
-            alert("✅ דוח העיכוב נשלח ותועד בהצלחה בגיליון!");
+            alert("✅ דוח העיכוב נשלח ותועד בהצלחה !");
             btn.disabled = false;
             btn.textContent = "📤 שלח ותעד דוח עיכוב";
             openPreview();
