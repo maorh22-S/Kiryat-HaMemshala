@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>שיבוץ עובדים לעמדות</title>
+    <script src="https://cloudflare.com"></script>
     <style>
         body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; max-width: 920px; margin: 20px auto; padding: 0 15px; background: #f0f2f5; color: #1e293b; }
         .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(11, 34, 57, 0.08); margin-bottom: 20px; }
@@ -23,13 +24,14 @@
         .btn-remove { background: #fee2e2; color: #dc2626; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-right: auto; }
         .btn-submit { background: #0b2239; color: white; border: none; padding: 14px; font-size: 16px; border-radius: 8px; cursor: pointer; margin-top: 25px; width: 100%; font-weight: bold; transition: 0.2s; }
         .btn-submit:hover { background: #163a5f; }
+        .btn-download { background: #15803d; color: white; border: none; padding: 12px 20px; font-size: 15px; border-radius: 8px; cursor: pointer; margin-top: 18px; width: 100%; font-weight: bold; transition: 0.2s; }
+        .btn-download:hover { background: #166534; }
 
-        /* עיצוב הטבלה האלגנטית בסגנון התמונה */
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; border: 2px solid #0b2239; background: #ffffff; }
+        /* עיצוב הטבלה */
+        #tableContainer { background: #ffffff; padding: 2px; }
+        table { width: 100%; border-collapse: collapse; border: 2px solid #0b2239; background: #ffffff; }
         th { background: #0b2239; color: #ffffff; padding: 14px 10px; font-size: 18px; font-weight: 700; border: 1px solid #1e3a5f; text-align: center; }
         td { border: 1px solid #cbd5e1; padding: 12px 10px; text-align: center; font-size: 17px; font-weight: 700; color: #0f172a; background: #ffffff; }
-        
-        /* עמודת השעות בצבע כהה תואם */
         td.time-col { background: #0b2239; color: #ffffff; font-weight: 700; font-size: 16px; border-color: #1e3a5f; direction: ltr; width: 160px; }
         
         .th-content { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -51,7 +53,7 @@
     </div>
 
     <div class="section-title">עמדות שמירה, סדר עדיפות ושעות פעילות</div>
-    <div class="hint">טיפ: המספר מימין קובע את <b>סדר העדיפות</b> (1 = הכי חשוב, מוסתר בטבלה). עמדה בשם <b>מנוחה</b> לא נספרת בסיכום בסוף.</div>
+    <div class="hint">טיפ: המספר מימין קובע את <b>סדר העדיפות לאיוש</b> (1 = הכי חשוב), אך סדר העמודות בטבלה נשאר לפי סדר השורות כאן.</div>
     <div id="stationsList" class="dynamic-list"></div>
     <button type="button" class="btn-add" onclick="addStationRow()">+ הוסף עמדה</button>
 
@@ -66,6 +68,7 @@
     <h2>טבלת שיבוץ</h2>
     <div id="tableContainer"></div>
     <div id="summaryContainer" class="summary"></div>
+    <button type="button" class="btn-download" onclick="downloadTableImage()">הורד טבלה כתמונה</button>
 </div>
 
 <script>
@@ -108,7 +111,6 @@
     const toTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const isRest = name => name.trim() === 'מנוחה';
 
-    // אייקונים נקיים ליד כותרות העמדות בדומה לתמונה
     function getStationIcon(name) {
         const n = name.trim();
         if (n === 'שעות') return `<svg class="th-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`;
@@ -120,12 +122,12 @@
         return '';
     }
 
-    function findBestAssignment(activeStations, availableWorkers) {
+    function findBestAssignment(prioritizedStations, availableWorkers) {
         let bestAssign = null, bestScore = Infinity;
         function backtrack(idx, used, current, score) {
             if (score >= bestScore) return;
-            if (idx === activeStations.length) { bestScore = score; bestAssign = [...current]; return; }
-            const st = activeStations[idx].name, rest = isRest(st);
+            if (idx === prioritizedStations.length) { bestScore = score; bestAssign = [...current]; return; }
+            const st = prioritizedStations[idx].name, rest = isRest(st);
             let cands = availableWorkers.filter(w => !used.has(w.name));
             cands.sort((a, b) => {
                 if ((a.lastStation === st) !== (b.lastStation === st)) return (a.lastStation === st) ? 1 : -1;
@@ -151,12 +153,14 @@
         const shiftStart = toMins(document.getElementById('shiftStart').value);
         const shiftEnd = toMins(document.getElementById('shiftEnd').value);
         
+        // שמירת סדר השורות המקורי להצגה בטבלה
         const stations = Array.from(document.querySelectorAll('#stationsList .dynamic-row')).map((r, i) => ({
+            domIndex: i,
             priority: parseInt(r.querySelector('.station-priority').value) || (i + 1),
             name: r.querySelector('.station-name').value.trim(),
             start: toMins(r.querySelector('.station-start').value),
             end: toMins(r.querySelector('.station-end').value)
-        })).filter(s => s.name).sort((a, b) => a.priority - b.priority);
+        })).filter(s => s.name);
 
         const workers = Array.from(document.querySelectorAll('#workersList .dynamic-row')).map(r => {
             const name = r.querySelector('.worker-name').value.trim();
@@ -181,18 +185,31 @@
         for (let i = 0; i < sortedPts.length - 1; i++) {
             const sStart = sortedPts[i], sEnd = sortedPts[i + 1];
             html += `<tr><td class="time-col">${toTime(sStart)} – ${toTime(sEnd)}</td>`;
-            const openSt = stations.filter(s => s.start <= sStart && s.end >= sEnd);
+            
+            // מיון העמדות הפתוחות לפי עדיפות לצורך השיבוץ בלבד
+            const openStPrioritized = stations
+                .filter(s => s.start <= sStart && s.end >= sEnd)
+                .sort((a, b) => a.priority - b.priority);
+
             const availW = workers.filter(w => w.start <= sStart && w.end >= sEnd);
-            const assign = findBestAssignment(openSt, availW);
-            const assignedSet = new Set(assign.filter(Boolean).map(w => w.name));
+            const assign = findBestAssignment(openStPrioritized, availW);
+            
+            const assignMap = new Map();
+            const assignedSet = new Set();
+            openStPrioritized.forEach((st, idx) => {
+                const chosen = assign[idx];
+                assignMap.set(st.domIndex, chosen);
+                if (chosen) assignedSet.add(chosen.name);
+            });
+
             workers.forEach(w => { if (!assignedSet.has(w.name)) w.lastStation = null; });
 
-            let openIdx = 0;
+            // הצגת העמודות בטבלה לפי הסדר המקורי של השורות
             stations.forEach(st => {
                 if (st.start > sStart || st.end < sEnd) {
                     html += '<td class="closed-cell"></td>';
                 } else {
-                    const ch = assign[openIdx++];
+                    const ch = assignMap.get(st.domIndex);
                     if (ch) {
                         ch.lastStation = st.name; ch.stationCounts[st.name]++;
                         if (isRest(st.name)) { ch.restCount++; html += `<td class="rest-cell">${ch.name}</td>`; }
@@ -206,6 +223,16 @@
         document.getElementById('summaryContainer').innerHTML = '<strong>סיכום עמדות בפועל לכל עובד (לא כולל מנוחה):</strong><br>' +
             workers.map(w => `<b>${w.name}:</b> ${w.activeShifts} עמדות`).join(' &nbsp;|&nbsp; ');
         document.getElementById('resultCard').style.display = 'block';
+    }
+
+    function downloadTableImage() {
+        const tableEl = document.getElementById('tableContainer');
+        html2canvas(tableEl, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'שיבוץ-עמדות.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
     }
 </script>
 </body>
