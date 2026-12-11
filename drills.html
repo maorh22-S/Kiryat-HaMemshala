@@ -147,6 +147,17 @@
             <textarea id="drillLessons" rows="3" placeholder="נקודות לשימור, נקודות לשיפור והערות סיכום..."></textarea>
         </div>
 
+        <div class="form-group">
+            <label for="drillScore">ציון התרגיל:</label>
+            <select id="drillScore">
+                <option value="מצוין">מצוין</option>
+                <option value="טוב מאוד">טוב מאוד</option>
+                <option value="טוב">טוב</option>
+                <option value="טעון שיפור">טעון שיפור</option>
+                <option value="נכשל / נדרש תרגול חוזר">נכשל / נדרש תרגול חוזר</option>
+            </select>
+        </div>
+        
         <div class="actions-row">
             <button type="button" class="preview-btn" onclick="openPreview()">👁️ תצוגה מקדימה / הדפסה</button>
             <button type="submit" id="submitBtn" class="submit-btn">📤 שלח ותעד דוח תרגיל</button>
@@ -170,6 +181,8 @@
             <tr><th>משתתפים</th><td id="viewParticipants"></td></tr>
             <tr><th>תיאור ומהלך התרגיל</th><td id="viewDescription"></td></tr>
             <tr><th>סיכום ולקחים</th><td id="viewLessons"></td></tr>
+            <tr><th>ציון התרגיל</th><td id="viewScore"></td></tr>
+
         </table>
 
         <div class="modal-actions no-print">
