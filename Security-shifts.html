@@ -44,7 +44,7 @@
 <div class="card">
     <h1>שיבוץ עובדים לעמדות</h1>
     <div class="shift-times">
-        <div class="time-group"><label>שעת התחלת משמרת:</label><input type="time" id="shiftStart" value="07:00"></div>
+        <div class="time-group"><label>שעת התחלת משמרת:</label><input type="time" id="shiftStart" value="06:00"></div>
         <div class="time-group"><label>שעת סיום משמרת:</label><input type="time" id="shiftEnd" value="15:00"></div>
     </div>
 
@@ -71,7 +71,7 @@
     function addStationRow(name = '', start = '', end = '', priority = null) {
         const list = document.getElementById('stationsList');
         const nextNum = priority !== null ? priority : list.children.length + 1;
-        const s = start || document.getElementById('shiftStart').value || '07:00';
+        const s = start || document.getElementById('shiftStart').value || '06:00';
         const e = end || document.getElementById('shiftEnd').value || '15:00';
         const row = document.createElement('div');
         row.className = 'dynamic-row';
@@ -84,7 +84,7 @@
     }
 
     function addWorkerRow(name = '', start = '', end = '') {
-        const s = start || document.getElementById('shiftStart').value || '07:00';
+        const s = start || document.getElementById('shiftStart').value || '06:00';
         const e = end || document.getElementById('shiftEnd').value || '15:00';
         const row = document.createElement('div');
         row.className = 'dynamic-row';
@@ -96,12 +96,12 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-        ["לובי", "צוס", "חניון", "סיור", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
-        addWorkerRow("דני", "07:00", "15:00");
-        addWorkerRow("רוני", "07:00", "13:00");
-        addWorkerRow("נועה", "07:30", "15:00");
-        addWorkerRow("יוסי", "07:00", "15:00");
-        addWorkerRow("מיכל", "11:00", "15:00");
+        ["לובי", "צוס", "חניון", "סיור", "מנוחה"].forEach((st, i) => addStationRow(st, "06:00", "15:00", i + 1));
+        addWorkerRow("מאבטח 1", "05:30", "15:00");
+        addWorkerRow("מאבטח 2", "05:30", "15:00");
+        addWorkerRow("מאבטח 3", "06:30", "15:00");
+        addWorkerRow("מאבטח 4", "06:30", "15:00");
+        addWorkerRow("מאבטח 5", "07:30", "19:30");
     });
     const toMins = t => { const [h, m] = (t || '00:00').split(':').map(Number); return h * 60 + m; };
     const toTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
