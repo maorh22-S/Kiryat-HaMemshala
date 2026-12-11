@@ -35,7 +35,7 @@
         .th-icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .empty { color: #dc2626; background: #fef2f2; font-size: 15px; }
         .closed-cell { background: #ffffff; }
-        .rest-cell { background: #f8fafc; color: #475569; font-weight: 600; }
+        .rest-cell { background: #dcfce7; color: #15803d; font-weight: 700; }
         .summary { margin-top: 18px; font-size: 15px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #cbd5e1; color: #0b2239; }
     </style>
 </head>
@@ -256,7 +256,7 @@
 
                 if (isHeader || isTimeCol) ctx.fillStyle = '#0b2239';
                 else if (isEmpty) ctx.fillStyle = '#fef2f2';
-                else if (isRest) ctx.fillStyle = '#f8fafc';
+                else if (isRest) ctx.fillStyle = '#dcfce7';
                 else ctx.fillStyle = '#ffffff';
                 ctx.fillRect(currentX, y, w, h);
 
@@ -270,9 +270,10 @@
                 } else if (isEmpty) {
                     ctx.fillStyle = '#dc2626';
                     ctx.font = 'bold 15px system-ui, sans-serif';
-                } else if (isRest) {
-                    ctx.fillStyle = '#475569';
-                    ctx.font = '600 17px system-ui, sans-serif';
+               } else if (isRest) {
+                    ctx.fillStyle = '#15803d';
+                    ctx.font = 'bold 18px system-ui, sans-serif';
+
                 } else {
                     ctx.fillStyle = '#0f172a';
                     ctx.font = 'bold 18px system-ui, sans-serif';
