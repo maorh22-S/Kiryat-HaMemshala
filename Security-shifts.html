@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>שיבוץ עובדים לעמדות</title>
-    <script src="https://cloudflare.com"></script>
     <style>
         body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; max-width: 920px; margin: 20px auto; padding: 0 15px; background: #f0f2f5; color: #1e293b; }
         .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(11, 34, 57, 0.08); margin-bottom: 20px; }
@@ -27,16 +26,13 @@
         .btn-download { background: #15803d; color: white; border: none; padding: 12px 20px; font-size: 15px; border-radius: 8px; cursor: pointer; margin-top: 18px; width: 100%; font-weight: bold; transition: 0.2s; }
         .btn-download:hover { background: #166534; }
 
-        /* עיצוב הטבלה */
         #tableContainer { background: #ffffff; padding: 2px; }
         table { width: 100%; border-collapse: collapse; border: 2px solid #0b2239; background: #ffffff; }
         th { background: #0b2239; color: #ffffff; padding: 14px 10px; font-size: 18px; font-weight: 700; border: 1px solid #1e3a5f; text-align: center; }
         td { border: 1px solid #cbd5e1; padding: 12px 10px; text-align: center; font-size: 17px; font-weight: 700; color: #0f172a; background: #ffffff; }
         td.time-col { background: #0b2239; color: #ffffff; font-weight: 700; font-size: 16px; border-color: #1e3a5f; direction: ltr; width: 160px; }
-        
         .th-content { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
         .th-icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        
         .empty { color: #dc2626; background: #fef2f2; font-size: 15px; }
         .closed-cell { background: #ffffff; }
         .rest-cell { background: #f8fafc; color: #475569; font-weight: 600; }
@@ -153,7 +149,6 @@
         const shiftStart = toMins(document.getElementById('shiftStart').value);
         const shiftEnd = toMins(document.getElementById('shiftEnd').value);
         
-        // שמירת סדר השורות המקורי להצגה בטבלה
         const stations = Array.from(document.querySelectorAll('#stationsList .dynamic-row')).map((r, i) => ({
             domIndex: i,
             priority: parseInt(r.querySelector('.station-priority').value) || (i + 1),
@@ -173,9 +168,7 @@
 
         const sortedPts = [shiftStart];
         let firstRoundHour = shiftStart % 60 === 0 ? shiftStart + 60 : Math.ceil(shiftStart / 60) * 60;
-        for (let t = firstRoundHour; t < shiftEnd; t += 60) {
-            sortedPts.push(t);
-        }
+        for (let t = firstRoundHour; t < shiftEnd; t += 60) sortedPts.push(t);
         sortedPts.push(shiftEnd);
 
         let html = '<table><thead><tr><th><div class="th-content">שעות ' + getStationIcon('שעות') + '</div></th>' + 
@@ -186,11 +179,7 @@
             const sStart = sortedPts[i], sEnd = sortedPts[i + 1];
             html += `<tr><td class="time-col">${toTime(sStart)} – ${toTime(sEnd)}</td>`;
             
-            // מיון העמדות הפתוחות לפי עדיפות לצורך השיבוץ בלבד
-            const openStPrioritized = stations
-                .filter(s => s.start <= sStart && s.end >= sEnd)
-                .sort((a, b) => a.priority - b.priority);
-
+            const openStPrioritized = stations.filter(s => s.start <= sStart && s.end >= sEnd).sort((a, b) => a.priority - b.priority);
             const availW = workers.filter(w => w.start <= sStart && w.end >= sEnd);
             const assign = findBestAssignment(openStPrioritized, availW);
             
@@ -204,7 +193,6 @@
 
             workers.forEach(w => { if (!assignedSet.has(w.name)) w.lastStation = null; });
 
-            // הצגת העמודות בטבלה לפי הסדר המקורי של השורות
             stations.forEach(st => {
                 if (st.start > sStart || st.end < sEnd) {
                     html += '<td class="closed-cell"></td>';
@@ -224,15 +212,84 @@
             workers.map(w => `<b>${w.name}:</b> ${w.activeShifts} עמדות`).join(' &nbsp;|&nbsp; ');
         document.getElementById('resultCard').style.display = 'block';
     }
-
     function downloadTableImage() {
-        const tableEl = document.getElementById('tableContainer');
-        html2canvas(tableEl, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
-            const link = document.createElement('a');
-            link.download = 'שיבוץ-עמדות.png';
-            link.href = canvas.toDataURL('image/png');
-            link.click();
+        const table = document.querySelector('#tableContainer table');
+        if (!table) return;
+
+        const rows = Array.from(table.querySelectorAll('tr'));
+        const colCount = rows[0].children.length;
+        const timeColWidth = 170;
+        const dataColWidth = 140;
+        const rowHeight = 52;
+        const headerHeight = 60;
+
+        const canvas = document.createElement('canvas');
+        const scale = 2;
+        const totalWidth = timeColWidth + (colCount - 1) * dataColWidth;
+        const totalHeight = headerHeight + (rows.length - 1) * rowHeight;
+
+        canvas.width = totalWidth * scale;
+        canvas.height = totalHeight * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, totalWidth, totalHeight);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        rows.forEach((tr, rIdx) => {
+            const cells = Array.from(tr.children);
+            const y = rIdx === 0 ? 0 : headerHeight + (rIdx - 1) * rowHeight;
+            const h = rIdx === 0 ? headerHeight : rowHeight;
+            let currentX = totalWidth;
+
+            cells.forEach((cell, cIdx) => {
+                const w = cIdx === 0 ? timeColWidth : dataColWidth;
+                currentX -= w;
+
+                const isHeader = rIdx === 0;
+                const isTimeCol = cIdx === 0;
+                const isEmpty = cell.classList.contains('empty');
+                const isRest = cell.classList.contains('rest-cell');
+
+                if (isHeader || isTimeCol) ctx.fillStyle = '#0b2239';
+                else if (isEmpty) ctx.fillStyle = '#fef2f2';
+                else if (isRest) ctx.fillStyle = '#f8fafc';
+                else ctx.fillStyle = '#ffffff';
+                ctx.fillRect(currentX, y, w, h);
+
+                ctx.strokeStyle = (isHeader || isTimeCol) ? '#1e3a5f' : '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(currentX, y, w, h);
+
+                if (isHeader || isTimeCol) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = isHeader ? 'bold 19px system-ui, sans-serif' : 'bold 16px system-ui, sans-serif';
+                } else if (isEmpty) {
+                    ctx.fillStyle = '#dc2626';
+                    ctx.font = 'bold 15px system-ui, sans-serif';
+                } else if (isRest) {
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '600 17px system-ui, sans-serif';
+                } else {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 18px system-ui, sans-serif';
+                }
+
+                const text = cell.innerText.trim();
+                ctx.fillText(text, currentX + w / 2, y + h / 2);
+            });
         });
+
+        ctx.strokeStyle = '#0b2239';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, totalWidth, totalHeight);
+
+        const link = document.createElement('a');
+        link.download = 'שיבוץ-עמדות.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
     }
 </script>
 </body>
