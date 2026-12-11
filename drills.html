@@ -208,7 +208,7 @@
         document.getElementById('viewParticipants').innerText = document.getElementById('drillParticipants').value || "---";
         document.getElementById('viewDescription').innerText = document.getElementById('drillDescription').value || "---";
         document.getElementById('viewLessons').innerText = document.getElementById('drillLessons').value || "---";
-
+        document.getElementById('viewScore').textContent = document.getElementById('drillScore').value;
         document.getElementById('reportModal').style.display = 'flex';
     }
 
@@ -232,7 +232,8 @@
             manager: document.getElementById('drillManager').value,
             participants: document.getElementById('drillParticipants').value,
             description: document.getElementById('drillDescription').value,
-            lessons: document.getElementById('drillLessons').value
+            lessons: document.getElementById('drillLessons').value,
+            score: document.getElementById('drillScore').value
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
