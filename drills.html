@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דוח תרגיל - מערכת ביטחון</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 750px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .back-btn {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .back-btn:hover { background-color: #475569; }
+        .page-title {
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #065f46;
+            background-color: #d1fae5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid #a7f3d0;
+        }
+        .row { display: flex; gap: 15px; margin-bottom: 18px; }
+        .form-group { flex: 1; margin-bottom: 18px; }
+        .row .form-group { margin-bottom: 0; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 15px; }
+        input[type="text"], input[type="date"], input[type="time"], select, textarea {
+            width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px; box-sizing: border-box; font-family: inherit;
+        }
+        textarea { resize: vertical; min-height: 80px; }
+        .actions-row { display: flex; gap: 12px; margin-top: 10px; }
+        .submit-btn {
+            flex: 2; background-color: #059669; color: white; border: none; padding: 14px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer;
+        }
+        .submit-btn:hover { background-color: #047857; }
+        .submit-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        .preview-btn {
+            flex: 1; background-color: #64748b; color: white; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer;
+        }
+        .preview-btn:hover { background-color: #475569; }
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 1000; padding: 15px; box-sizing: border-box;
+        }
+        .modal-content {
+            background: white; width: 100%; max-width: 700px; max-height: 90vh; overflow-y: auto; padding: 30px; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .report-table th, .report-table td { border: 1px solid #94a3b8; padding: 10px; text-align: right; vertical-align: top; }
+        .report-table th { background-color: #f1f5f9; width: 30%; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        @media print {
+            body * { visibility: hidden; }
+            #reportModal, #reportModal * { visibility: visible; }
+            #reportModal { position: absolute; left: 0; top: 0; background: none; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-bar">
+        <a href="index.html" class="back-btn">חזרה לתפריט הראשי ⬅</a>
+        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+    </div>
+
+    <div class="page-title">🎯 דוח תרגיל</div>
+
+    <form id="drillForm">
+        <div class="row">
+            <div class="form-group">
+                <label for="drillDate">תאריך התרגיל:</label>
+                <input type="date" id="drillDate" required>
+            </div>
+            <div class="form-group">
+                <label for="drillTime">שעת התרגיל:</label>
+                <input type="time" id="drillTime" required>
+            </div>
+            <div class="form-group">
+                <label for="drillManager">מנהל תרגיל / אחמ"ש:</label>
+                <input type="text" id="drillManager" placeholder="שם מלא..." required>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="drillType">סוג התרגיל:</label>
+                <select id="drillType">
+                    <option value="תרגיל חפץ חשוד">תרגיל חפץ חשוד</option>
+                    <option value="תרגיל חדירה / אדם חשוד">תרגיל חדירה / אדם חשוד</option>
+                    <option value="תרגיל פינוי / חירום / אש">תרגיל פינוי / חירום / אש</option>
+                    <option value="תרגיל מוקד ובקרה">תרגיל מוקד ובקרה</option>
+                    <option value="תרגיל עזרה ראשונה">תרגיל עזרה ראשונה</option>
+                    <option value="אחר">אחר</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="drillLocation">מיקום התרגיל:</label>
+                <input type="text" id="drillLocation" placeholder="לדוגמה: שער מערבי, לובי, חניון..." required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="drillParticipants">שמות המשתתפים / המאבטחים המתורגלים:</label>
+            <textarea id="drillParticipants" rows="2" placeholder="רשום את שמות המאבטחים שתורגלו..." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="drillDescription">תיאור התרגיל ומהלכו:</label>
+            <textarea id="drillDescription" rows="3" placeholder="תאר את תרחיש התרגיל ואופן התגובה של הצוות..." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="drillLessons">סיכום, לקחים לשימור ולשיפור:</label>
+            <textarea id="drillLessons" rows="3" placeholder="נקודות לשימור, נקודות לשיפור והערות סיכום..."></textarea>
+        </div>
+
+        <div class="actions-row">
+            <button type="button" class="preview-btn" onclick="openPreview()">👁️ תצוגה מקדימה / הדפסה</button>
+            <button type="submit" id="submitBtn" class="submit-btn">📤 שלח ותעד דוח תרגיל</button>
+        </div>
+    </form>
+</div>
+
+<div id="reportModal" class="modal-overlay">
+    <div class="modal-content">
+        <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px;">
+            <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
+            <div style="font-size: 18px; font-weight: bold;">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
+            <h2 style="margin: 10px 0 0 0; color: #065f46;">דוח תרגיל</h2>
+        </div>
+
+        <table class="report-table">
+            <tr><th>תאריך ושעה</th><td id="viewDateTime"></td></tr>
+            <tr><th>סוג תרגיל</th><td id="viewType"></td></tr>
+            <tr><th>מיקום</th><td id="viewLocation"></td></tr>
+            <tr><th>מנהל תרגיל / אחמ"ש</th><td id="viewManager"></td></tr>
+            <tr><th>משתתפים</th><td id="viewParticipants"></td></tr>
+            <tr><th>תיאור ומהלך התרגיל</th><td id="viewDescription"></td></tr>
+            <tr><th>סיכום ולקחים</th><td id="viewLessons"></td></tr>
+        </table>
+
+        <div class="modal-actions no-print">
+            <button type="button" class="submit-btn" style="background-color: #2563eb; font-size: 15px; padding: 10px;" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" class="preview-btn" style="font-size: 15px; padding: 10px;" onclick="closePreview()">סגור</button>
+        </div>
+    </div>
+</div>
+<script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+
+    const now = new Date();
+    document.getElementById('drillDate').valueAsDate = now;
+    document.getElementById('drillTime').value = now.toTimeString().slice(0, 5);
+
+    function openPreview() {
+        const d = document.getElementById('drillDate').value || "---";
+        const t = document.getElementById('drillTime').value || "---";
+        document.getElementById('viewDateTime').textContent = `${d} | בשעה ${t}`;
+        document.getElementById('viewType').textContent = document.getElementById('drillType').value;
+        document.getElementById('viewLocation').textContent = document.getElementById('drillLocation').value || "---";
+        document.getElementById('viewManager').textContent = document.getElementById('drillManager').value || "---";
+        document.getElementById('viewParticipants').innerText = document.getElementById('drillParticipants').value || "---";
+        document.getElementById('viewDescription').innerText = document.getElementById('drillDescription').value || "---";
+        document.getElementById('viewLessons').innerText = document.getElementById('drillLessons').value || "---";
+
+        document.getElementById('reportModal').style.display = 'flex';
+    }
+
+    function closePreview() {
+        document.getElementById('reportModal').style.display = 'none';
+    }
+
+    document.getElementById('drillForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ שולח לגיליון...";
+
+        const formData = {
+            action: "drillReport",
+            date: document.getElementById('drillDate').value,
+            time: document.getElementById('drillTime').value,
+            type: document.getElementById('drillType').value,
+            location: document.getElementById('drillLocation').value,
+            manager: document.getElementById('drillManager').value,
+            participants: document.getElementById('drillParticipants').value,
+            description: document.getElementById('drillDescription').value,
+            lessons: document.getElementById('drillLessons').value
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert("✅ דוח התרגיל נשלח ותועד בהצלחה בגיליון!");
+            btn.disabled = false;
+            btn.textContent = "📤 שלח ותעד דוח תרגיל";
+            openPreview();
+        })
+        .catch(error => {
+            alert("❌ אירעה שגיאה בשליחה: " + error);
+            btn.disabled = false;
+            btn.textContent = "📤 שלח ותעד דוח תרגיל";
+        });
+    });
+</script>
+
+</body>
+</html>
