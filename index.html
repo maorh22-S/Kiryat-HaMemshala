@@ -92,6 +92,20 @@
             background-color: #e2e8f0;
             color: #0f172a;
         }
+                .shifts-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: #475569;
+            font-size: 13px;
+            text-decoration: none;
+            border-bottom: 1px dashed #94a3b8;
+            padding-bottom: 2px;
+            transition: color 0.2s;
+        }
+        .shifts-link:hover {
+            color: #0f172a;
+            border-bottom-color: #0f172a;
+        }
         .modal-overlay {
             display: none;
             position: fixed;
@@ -184,6 +198,12 @@
     <div class="bottom-actions">
         <button type="button" class="archive-btn" onclick="openArchiveModal()">🖨️ הפקת דוח שמור </button>
     </div>
+        <div class="bottom-actions">
+        <button type="button" class="archive-btn" onclick="openArchiveModal()">🖨️ הפקת דוח שמור מהגיליון</button>
+        <br>
+        <a href="Security-shifts.html" class="shifts-link">📅 סידור עבודה / משמרות אבטחה</a>
+    </div>
+
 </div>
 
 <div id="archiveModal" class="modal-overlay">
