@@ -199,6 +199,7 @@
                         <option value="delay">🫸 דוח עיכוב</option>
                         <option value="closing">🔒 דוח סגירת מתקן</option>
                         <option value="notes">⏱️ איחורים ומשמעת</option>
+                        <option value="drill">🎯 דוח תרגיל</option>
                     </select>
                 </div>
                 <div class="filter-group">
@@ -277,7 +278,8 @@
         if (type === 'delay') rawList = archiveData.delayReports || [];
         if (type === 'closing') rawList = archiveData.closingReports || [];
         if (type === 'notes') rawList = archiveData.notes || [];
-
+        if (type === 'drill') rawList = archiveData.drillReports || [];
+        
         currentFilteredList = [...rawList].reverse().filter(item => {
             if (!dateFilter) return true;
             return normalizeDateForMatch(item.date) === dateFilter;
@@ -299,6 +301,7 @@
             if (type === 'notes') {
                 const emp = (archiveData.employees || []).find(e => String(e.id) === String(item.empId));
                 opt.textContent = `${item.date} | ${emp ? emp.name : 'עובד'} - ${item.text.slice(0, 30)}...`;
+            if (type === 'drill') opt.textContent = item.date ({item.time}) | item.type - {item.location};
             }
             itemSelect.appendChild(opt);
         });
@@ -370,6 +373,19 @@
                 <tr><th>תוכן ההערה</th><td>${item.text}</td></tr>
                 <tr><th>נרשם ע"י</th><td>${item.author}</td></tr>
             `;
+        } else if (type === 'drill') {
+            titleEl.textContent = `דוח תרגיל - ${item.type}`;
+            rowsHtml = `
+                <tr><th>תאריך ושעה</th><td>${item.date} | ${item.time}</td></tr>
+                <tr><th>מיקום</th><td>${item.location}</td></tr>
+                <tr><th>מנהל תרגיל / אחמ"ש</th><td>${item.manager}</td></tr>
+                <tr><th>משתתפים</th><td>${item.participants}</td></tr>
+                <tr><th>תיאור התרגיל</th><td>${item.description}</td></tr>
+                <tr><th>סיכום ולקחים</th><td>${item.lessons || '---'}</td></tr>
+                <tr><th>ציון</th><td>${item.score || '---'}</td></tr>
+
+            `;
+
         }
 
         tableEl.innerHTML = rowsHtml;
