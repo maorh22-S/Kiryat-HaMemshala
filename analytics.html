@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>לוח בקרה וסיכומים - מערך הביטחון</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 1000px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .back-btn {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .back-btn:hover { background-color: #475569; }
+        .page-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            color: #1e3a8a;
+            background-color: #eff6ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #bfdbfe;
+        }
+        .controls-bar {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 25px;
+            align-items: flex-end;
+        }
+        .control-group { flex: 1; min-width: 160px; }
+        .control-group label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px; }
+        .control-group select {
+            width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px; font-family: inherit;
+        }
+        .print-btn {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .print-btn:hover { background-color: #1d4ed8; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 14px;
+            margin-bottom: 25px;
+        }
+        .kpi-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #3b82f6;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .kpi-card.alert { border-top-color: #dc2626; }
+        .kpi-card.warn { border-top-color: #d97706; }
+        .kpi-card.good { border-top-color: #16a34a; }
+        .kpi-num { font-size: 28px; font-weight: bold; color: #0f172a; margin-bottom: 4px; }
+        .kpi-label { font-size: 13px; color: #475569; font-weight: bold; }
+        .insights-box {
+            background-color: #fefce8;
+            border: 1px solid #fef08a;
+            border-right: 5px solid #eab308;
+            border-radius: 8px;
+            padding: 18px 20px;
+            margin-bottom: 25px;
+        }
+        .insights-box h3 { margin: 0 0 10px 0; color: #854d0e; font-size: 18px; }
+        .insights-list { margin: 0; padding-right: 20px; line-height: 1.7; color: #334155; }
+        .section-title {
+            font-size: 18px;
+            color: #0f172a;
+            border-bottom: 2px solid #cbd5e1;
+            padding-bottom: 6px;
+            margin: 25px 0 12px 0;
+        }
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        .detail-table th, .detail-table td {
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            text-align: right;
+            vertical-align: top;
+        }
+        .detail-table th { background-color: #f1f5f9; color: #334155; }
+        .loader { text-align: center; padding: 30px; font-size: 16px; color: #64748b; font-weight: bold; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-bar no-print">
+        <a href="index.html" class="back-btn">חזרה לתפריט הראשי ⬅</a>
+        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+    </div>
+
+    <div class="page-title" id="reportHeaderTitle">📊 דוח סיכום ותובנות - מערך הביטחון</div>
+
+    <div class="controls-bar no-print">
+        <div class="control-group">
+            <label for="yearFilter">בחר שנה:</label>
+            <select id="yearFilter" onchange="generateSummary()"></select>
+        </div>
+        <div class="control-group">
+            <label for="monthFilter">תקופת סיכום (חודשי / שנתי):</label>
+            <select id="monthFilter" onchange="generateSummary()">
+                <option value="ALL">📅 סיכום שנתי מלא (כל החודשים)</option>
+                <option value="01">ינואר (01)</option>
+                <option value="02">פברואר (02)</option>
+                <option value="03">מרץ (03)</option>
+                <option value="04">אפריל (04)</option>
+                <option value="05">מאי (05)</option>
+                <option value="06">יוני (06)</option>
+                <option value="07">יולי (07)</option>
+                <option value="08">אוגוסט (08)</option>
+                <option value="09">ספטמבר (09)</option>
+                <option value="10">אוקטובר (10)</option>
+                <option value="11">נובמבר (11)</option>
+                <option value="12">דצמבר (12)</option>
+            </select>
+        </div>
+        <button type="button" class="print-btn" onclick="window.print()">🖨️ הדפס סיכום / PDF</button>
+    </div>
+
+    <div id="loader" class="loader">🔄 מושך ומנתח נתונים מכל לשוניות הגיליון...</div>
+
+    <div id="dashboardContent" style="display: none;">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="insights-box">
+            <h3>💡 תובנות ודגשים ניהוליים לתקופה שנבחרה</h3>
+            <ul class="insights-list" id="insightsList"></ul>
+        </div>
+
+        <h4 class="section-title">🚨 פירוט אירועים חריגים ועיכובים</h4>
+        <div id="incidentsSummaryArea"></div>
+
+        <h4 class="section-title">🎯 סיכום תרגילים וחוסרי ציוד במשמרות</h4>
+        <div id="drillsAndEquipArea"></div>
+
+        <h4 class="section-title">⏱️ סיכום משמעת וסגירת מתקן</h4>
+        <div id="disciplineAndCloseArea"></div>
+    </div>
+</div>
+<script>
+    const GOOGLE_SCRIPT_URL = "https://google.com";
+    let rawData = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const currentYear = new Date().getFullYear();
+        const yearSelect = document.getElementById('yearFilter');
+        for (let y = currentYear; y >= currentYear - 2; y--) {
+            const opt = document.createElement('option');
+            opt.value = String(y);
+            opt.textContent = `שנת ${y}`;
+            yearSelect.appendChild(opt);
+        }
+
+        const currentMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+        document.getElementById('monthFilter').value = currentMonth;
+
+        fetch(GOOGLE_SCRIPT_URL)
+            .then(res => res.json())
+            .then(data => {
+                rawData = data;
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+                generateSummary();
+            })
+            .catch(err => {
+                document.getElementById('loader').textContent = '❌ שגיאה בטעינת הנתונים מהגיליון: ' + err.message;
+            });
+    });
+
+    function extractYearMonth(dateStr) {
+        if (!dateStr) return { year: '', month: '' };
+        if (dateStr.includes('-')) {
+            const p = dateStr.split('-');
+            return { year: p[0], month: p[1].padStart(2, '0') };
+        }
+        if (dateStr.includes('/')) {
+            const p = dateStr.split('/');
+            if (p.length === 3) return { year: p[2], month: p[1].padStart(2, '0') };
+        }
+        return { year: '', month: '' };
+    }
+
+    function filterByPeriod(list, year, month) {
+        return (list || []).filter(item => {
+            const ym = extractYearMonth(item.date);
+            if (ym.year !== year) return false;
+            if (month !== 'ALL' && ym.month !== month) return false;
+            return true;
+        });
+    }
+
+    function generateSummary() {
+        if (!rawData) return;
+        const year = document.getElementById('yearFilter').value;
+        const month = document.getElementById('monthFilter').value;
+        const monthLabel = month === 'ALL' ? `שנתי מלא (${year})` : `חודשי (${month}/${year})`;
+        document.getElementById('reportHeaderTitle').textContent = `📊 דוח סיכום ותובנות - ${monthLabel}`;
+
+        const shifts = filterByPeriod(rawData.shiftReports, year, month);
+        const incidents = filterByPeriod(rawData.incidentReports, year, month);
+        const delays = filterByPeriod(rawData.delayReports, year, month);
+        const closings = filterByPeriod(rawData.closingReports, year, month);
+        const drills = filterByPeriod(rawData.drillReports, year, month);
+        const notes = filterByPeriod(rawData.notes, year, month);
+        const employees = rawData.employees || [];
+
+        const missingEquipShifts = shifts.filter(s => s.equipment === 'חוסר ציוד');
+        const abnormalClosings = closings.filter(c => c.status && c.status.includes('⚠️'));
+
+        document.getElementById('kpiGrid').innerHTML = `
+            <div class="kpi-card"><div class="kpi-num">${shifts.length}</div><div class="kpi-label">דוחות משמרת</div></div>
+            <div class="kpi-card ${missingEquipShifts.length > 0 ? 'warn' : 'good'}"><div class="kpi-num">${missingEquipShifts.length}</div><div class="kpi-label">דיווחי חוסר ציוד</div></div>
+            <div class="kpi-card ${incidents.length > 0 ? 'alert' : 'good'}"><div class="kpi-num">${incidents.length}</div><div class="kpi-label">אירועים חריגים</div></div>
+            <div class="kpi-card ${delays.length > 0 ? 'warn' : 'good'}"><div class="kpi-num">${delays.length}</div><div class="kpi-label">עיכובי חשודים</div></div>
+            <div class="kpi-card good"><div class="kpi-num">${drills.length}</div><div class="kpi-label">תרגילים שבוצעו</div></div>
+            <div class="kpi-card ${notes.length > 3 ? 'alert' : ''}"><div class="kpi-num">${notes.length}</div><div class="kpi-label">הערות משמעת</div></div>
+            <div class="kpi-card ${abnormalClosings.length > 0 ? 'warn' : 'good'}"><div class="kpi-num">${closings.length} (${abnormalClosings.length} חריג)</div><div class="kpi-label">סגירות מתקן</div></div>
+        `;
+
+        const insights = [];
+        if (shifts.length === 0 && incidents.length === 0 && drills.length === 0 && notes.length === 0) {
+            insights.push('לא נרשמו נתונים במערכת עבור התקופה שנבחרה.');
+        } else {
+            if (missingEquipShifts.length > 0) {
+                const byShift = {};
+                missingEquipShifts.forEach(s => byShift[s.shift] = (byShift[s.shift] || 0) + 1);
+                const topShift = Object.entries(byShift).sort((a, b) => b[1] - a[1])[0];
+                insights.push(`<strong>כשירות ציוד:</strong> נרשמו ${missingEquipShifts.length} דיווחים על חוסר ציוד. הריכוז הגבוה ביותר הוא ב<strong>${topShift[0]}</strong> (${topShift[1]} מקרים).`);
+            } else if (shifts.length > 0) {
+                insights.push('<strong>כשירות ציוד:</strong> 100% תקינות ציוד בכל המשמרות שדווחו בתקופה זו.');
+            }
+
+            if (incidents.length > 0) {
+                const byType = {};
+                incidents.forEach(i => byType[i.type] = (byType[i.type] || 0) + 1);
+                const topInc = Object.entries(byType).sort((a, b) => b[1] - a[1])[0];
+                const forceCount = incidents.filter(i => i.force === 'כן').length;
+                insights.push(`<strong>אירועים חריגים:</strong> תועדו ${incidents.length} אירועים. הסוג הנפוץ ביותר: <strong>${topInc[0]}</strong> (${topInc[1]} מקרים). ${forceCount > 0 ? `בוצע שימוש בכח סביר ב-${forceCount} אירועים.` : 'לא נרשם שימוש בכח סביר.'}`);
+            }
+
+            if (drills.length > 0) {
+                const lowScores = drills.filter(d => d.score && (d.score.includes('טעון') || d.score.includes('נכשל')));
+                insights.push(`<strong>כשירות מבצעית ותרגילים:</strong> בוצעו ${drills.length} תרגילים. ${lowScores.length > 0 ? `שים לב: ${lowScores.length} תרגילים הוגדרו כטעוני שיפור / תרגול חוזר.` : 'כל התרגילים עברו בציון טוב ומעלה.'}`);
+            } else {
+                insights.push('<strong>תרגילים:</strong> טרם תועדו תרגילים בתקופה זו — מומלץ לוודא ביצוע תרגול שוטף.');
+            }
+
+            if (notes.length > 0) {
+                const empCounts = {};
+                notes.forEach(n => empCounts[n.empId] = (empCounts[n.empId] || 0) + 1);
+                const sortedEmps = Object.entries(empCounts).sort((a, b) => b[1] - a[1]);
+                const topEmpObj = employees.find(e => String(e.id) === String(sortedEmps[0][0]));
+                const topEmpName = topEmpObj ? topEmpObj.name : 'עובד לא מזוהה';
+                insights.push(`<strong>משמעת ואיחורים:</strong> נרשמו ${notes.length} הערות סה"כ. העובד עם מספר ההערות הגבוה ביותר: <strong>${topEmpName}</strong> (${sortedEmps[0][1]} הערות).`);
+            }
+
+            if (abnormalClosings.length > 0) {
+                insights.push(`<strong>סגירת מתקן:</strong> מתוך ${closings.length} סגירות מתקן, ${abnormalClosings.length} נסגרו עם הערות או משימות שלא הושלמו.`);
+            }
+        }
+        document.getElementById('insightsList').innerHTML = insights.map(txt => `<li>${txt}</li>`).join('');
+        let incHtml = '';
+        if (incidents.length > 0) {
+            incHtml += `<table class="detail-table"><thead><tr><th>תאריך ושעה</th><th>סוג אירוע</th><th>מיקום</th><th>תיאור</th><th>כח סביר / פצועים</th></tr></thead><tbody>`;
+            incidents.forEach(i => {
+                incHtml += `<tr><td>${i.date} ${i.time}</td><td><strong>${i.type}</strong></td><td>${i.location}</td><td>${i.description}</td><td>כח: ${i.force || 'לא'} | פצועים: ${i.injured || 'לא'}</td></tr>`;
+            });
+            incHtml += `</tbody></table>`;
+        }
+        if (delays.length > 0) {
+            incHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>שעות עיכוב</th><th>שם המעוכב</th><th>מיקום</th><th>סיבת העיכוב ותוצאה</th></tr></thead><tbody>`;
+            delays.forEach(d => {
+                incHtml += `<tr><td>${d.date}</td><td>${d.startTime} - ${d.endTime || '---'}</td><td>${d.personName}</td><td>${d.location}</td><td>${d.reason} (${d.outcome || '---'})</td></tr>`;
+            });
+            incHtml += `</tbody></table>`;
+        }
+        document.getElementById('incidentsSummaryArea').innerHTML = incHtml || '<p style="color:#64748b;">אין אירועים או עיכובים בתקופה זו.</p>';
+
+        let drillHtml = '';
+        if (drills.length > 0) {
+            drillHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>סוג תרגיל</th><th>מיקום</th><th>משתתפים</th><th>לקחים וציון</th></tr></thead><tbody>`;
+            drills.forEach(d => {
+                drillHtml += `<tr><td>${d.date}</td><td><strong>${d.type}</strong></td><td>${d.location}</td><td>${d.participants}</td><td>${d.lessons || ''} <strong>[${d.score || '---'}]</strong></td></tr>`;
+            });
+            drillHtml += `</tbody></table>`;
+        }
+        if (missingEquipShifts.length > 0) {
+            drillHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש</th><th>פירוט חוסר ציוד</th></tr></thead><tbody>`;
+            missingEquipShifts.forEach(s => {
+                drillHtml += `<tr><td>${s.date}</td><td>${s.shift}</td><td>${s.leader}</td><td style="color:#b91c1c;">${s.missingDetails || 'דווח חוסר ללא פירוט'}</td></tr>`;
+            });
+            drillHtml += `</tbody></table>`;
+        }
+        document.getElementById('drillsAndEquipArea').innerHTML = drillHtml || '<p style="color:#64748b;">אין תרגילים או חוסרי ציוד בתקופה זו.</p>';
+
+        let discHtml = '';
+        if (notes.length > 0) {
+            discHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>שם עובד</th><th>תפקיד</th><th>תוכן ההערה</th><th>נרשם ע"י</th></tr></thead><tbody>`;
+            notes.forEach(n => {
+                const emp = employees.find(e => String(e.id) === String(n.empId)) || { name: 'לא ידוע', role: '-' };
+                discHtml += `<tr><td>${n.date}</td><td><strong>${emp.name}</strong></td><td>${emp.role}</td><td>${n.text}</td><td>${n.author}</td></tr>`;
+            });
+            discHtml += `</tbody></table>`;
+        }
+        if (abnormalClosings.length > 0) {
+            discHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>אחמ"ש סוגר</th><th>סטטוס</th><th>משימות חסרות / הערות</th></tr></thead><tbody>`;
+            abnormalClosings.forEach(c => {
+                discHtml += `<tr><td>${c.date} ${c.time}</td><td>${c.leader}</td><td>${c.status}</td><td>${c.missingTasks} | ${c.notes}</td></tr>`;
+            });
+            discHtml += `</tbody></table>`;
+        }
+        document.getElementById('disciplineAndCloseArea').innerHTML = discHtml || '<p style="color:#64748b;">אין הערות משמעת או חריגי סגירה בתקופה זו.</p>';
+    }
+</script>
+
+</body>
+</html>
