@@ -221,7 +221,7 @@
 
         const btn = document.getElementById('submitBtn');
         btn.disabled = true;
-        btn.textContent = "⏳ שולח לגיליון...";
+        btn.textContent = "⏳ שולח למאגר...";
 
         const formData = {
             action: "drillReport",
@@ -243,7 +243,7 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
-            alert("✅ דוח התרגיל נשלח ותועד בהצלחה בגיליון!");
+            alert("✅ דוח התרגיל נשלח ותועד בהצלחה !");
             btn.disabled = false;
             btn.textContent = "📤 שלח ותעד דוח תרגיל";
             openPreview();
