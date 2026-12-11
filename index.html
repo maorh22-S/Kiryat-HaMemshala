@@ -301,8 +301,9 @@
             if (type === 'notes') {
                 const emp = (archiveData.employees || []).find(e => String(e.id) === String(item.empId));
                 opt.textContent = `${item.date} | ${emp ? emp.name : 'עובד'} - ${item.text.slice(0, 30)}...`;
-            if (type === 'drill') opt.textContent = item.date ({item.time}) | item.type - {item.location};
             }
+            if (type === 'drill') opt.textContent = `${item.date} (${item.time}) | ${item.type} - ${item.location}`;
+
             itemSelect.appendChild(opt);
         });
 
