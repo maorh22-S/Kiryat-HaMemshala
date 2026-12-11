@@ -10,13 +10,14 @@
         h1, h2 { margin-top: 0; color: #0077b6; }
         .section-title { font-weight: bold; margin: 20px 0 8px; font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
         .hint { font-size: 13px; color: #666; margin-bottom: 10px; }
-        input[type="text"], input[type="time"] { padding: 8px 10px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 14px; font-family: inherit; }
+        input[type="text"], input[type="time"], input[type="number"] { padding: 8px 10px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 14px; font-family: inherit; }
         input[type="time"] { width: 115px; text-align: center; }
+        .priority-input { width: 55px; text-align: center; font-weight: bold; color: #0077b6; }
         .shift-times { display: flex; gap: 25px; flex-wrap: wrap; }
         .time-group { display: flex; flex-direction: column; gap: 5px; font-weight: bold; font-size: 14px; }
         .dynamic-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
         .dynamic-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #f9fbfd; padding: 8px 12px; border-radius: 8px; border: 1px solid #edf2f7; }
-        .name-input { flex: 1; min-width: 150px; max-width: 250px; }
+        .name-input { flex: 1; min-width: 150px; max-width: 240px; }
         .btn-add { background: #0077b6; color: white; border: none; padding: 9px 16px; font-size: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; }
         .btn-add:hover { background: #005f92; }
         .btn-remove { background: #fee2e2; color: #dc2626; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-right: auto; }
@@ -41,8 +42,8 @@
         <div class="time-group"><label>שעת סיום משמרת:</label><input type="time" id="shiftEnd" value="15:00"></div>
     </div>
 
-    <div class="section-title">עמדות שמירה ושעות פעילות</div>
-    <div class="hint">טיפ: עמדה שתיקרא <b>מנוחה</b> תשבץ עובדים לסבב, אך לא תיספר בסיכום העמדות בסוף.</div>
+    <div class="section-title">עמדות שמירה, סדר עדיפות ושעות פעילות</div>
+    <div class="hint">טיפ: המספר מימין קובע את <b>סדר העדיפות</b> (1 = הכי חשוב). עמדה בשם <b>מנוחה</b> לא נספרת בסיכום העמדות בסוף.</div>
     <div id="stationsList" class="dynamic-list"></div>
     <button type="button" class="btn-add" onclick="addStationRow()">+ הוסף עמדה</button>
 
@@ -60,16 +61,19 @@
 </div>
 
 <script>
-    function addStationRow(name = '', start = '', end = '') {
+    function addStationRow(name = '', start = '', end = '', priority = null) {
+        const list = document.getElementById('stationsList');
+        const nextNum = priority !== null ? priority : list.children.length + 1;
         const s = start || document.getElementById('shiftStart').value || '07:00';
         const e = end || document.getElementById('shiftEnd').value || '15:00';
         const row = document.createElement('div');
         row.className = 'dynamic-row';
-        row.innerHTML = `<input type="text" class="name-input station-name" placeholder="שם העמדה" value="${name}">
+        row.innerHTML = `<input type="number" min="1" class="priority-input station-priority" title="עדיפות (1 = ראשון)" value="${nextNum}">
+            <input type="text" class="name-input station-name" placeholder="שם העמדה" value="${name}">
             <span>מ:</span><input type="time" class="station-start" value="${s}">
             <span>עד:</span><input type="time" class="station-end" value="${e}">
             <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>`;
-        document.getElementById('stationsList').appendChild(row);
+        list.appendChild(row);
     }
 
     function addWorkerRow(name = '', start = '', end = '') {
@@ -85,7 +89,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-        ["לובי א'", "חניון", "סיור א'", "קדמי א'", "מנוחה"].forEach(st => addStationRow(st, "07:00", "15:00"));
+        ["לובי א'", "חניון", "סיור א'", "קדמי א'", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
         addWorkerRow("דני", "07:00", "15:00");
         addWorkerRow("רוני", "07:00", "13:00");
         addWorkerRow("נועה", "07:30", "15:00");
@@ -114,8 +118,10 @@
                 backtrack(idx + 1, used, current, score + p);
                 current.pop(); used.delete(w.name);
             }
+            // קנס גבוה יותר על השארת עמדה ריקה ככל שמספר העדיפות שלה קטן (חשוב) יותר
+            const emptyPenalty = 1000000 - (idx * 50000);
             current.push(null);
-            backtrack(idx + 1, used, current, score + 100000);
+            backtrack(idx + 1, used, current, score + emptyPenalty);
             current.pop();
         }
         backtrack(0, new Set(), [], 0);
@@ -125,11 +131,14 @@
     function generateSchedule() {
         const shiftStart = toMins(document.getElementById('shiftStart').value);
         const shiftEnd = toMins(document.getElementById('shiftEnd').value);
-        const stations = Array.from(document.querySelectorAll('#stationsList .dynamic-row')).map(r => ({
+        
+        // איסוף העמדות ומיון אוטומטי לפי מספר העדיפות מהקטן לגדול
+        const stations = Array.from(document.querySelectorAll('#stationsList .dynamic-row')).map((r, i) => ({
+            priority: parseInt(r.querySelector('.station-priority').value) || (i + 1),
             name: r.querySelector('.station-name').value.trim(),
             start: toMins(r.querySelector('.station-start').value),
             end: toMins(r.querySelector('.station-end').value)
-        })).filter(s => s.name);
+        })).filter(s => s.name).sort((a, b) => a.priority - b.priority);
 
         const workers = Array.from(document.querySelectorAll('#workersList .dynamic-row')).map(r => {
             const name = r.querySelector('.worker-name').value.trim();
@@ -148,7 +157,7 @@
         });
         const sortedPts = Array.from(pts).sort((a, b) => a - b);
 
-        let html = '<table><thead><tr><th>שעה</th>' + stations.map(s => `<th>${s.name}</th>`).join('') + '</tr></thead><tbody>';
+        let html = '<table><thead><tr><th>שעה</th>' + stations.map(s => `<th>${s.priority}. ${s.name}</th>`).join('') + '</tr></thead><tbody>';
         for (let i = 0; i < sortedPts.length - 1; i++) {
             const sStart = sortedPts[i], sEnd = sortedPts[i + 1];
             html += `<tr><td><strong>${toTime(sStart)} - ${toTime(sEnd)}</strong></td>`;
