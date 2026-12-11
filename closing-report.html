@@ -257,7 +257,7 @@
             })
             .catch(() => {
                 if (!cachedTasks) {
-                    list.innerHTML = '<li style="text-align:center; color:#b91c1c;">שגיאה בטעינת המשימות מהגיליון</li>';
+                    list.innerHTML = '<li style="text-align:center; color:#b91c1c;">שגיאה בטעינת המשימות </li>';
                 }
             });
     });
@@ -329,13 +329,13 @@
             : `✅ נסגר תקין (${items.length}/${items.length})`;
 
         if (uncompleted.length > 0) {
-            const proceed = confirm(`⚠️ שים לב: ${uncompleted.length} משימות לא סומנו כבוצעו. לשלוח ולתעד בגיליון בכל זאת?`);
+            const proceed = confirm(`⚠️ שים לב: ${uncompleted.length} משימות לא סומנו כבוצעו. לשלוח ולתעד בכל זאת?`);
             if (!proceed) return;
         }
 
         const btn = document.getElementById('finishBtn');
         btn.disabled = true;
-        btn.textContent = "⏳ מתעד בגיליון...";
+        btn.textContent = "⏳ מתעד ...";
 
         const formData = {
             action: "closingReport",
@@ -354,7 +354,7 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
-            alert("✅ דוח סגירת המתקן תועד בהצלחה בגיליון!");
+            alert("✅ דוח סגירת המתקן תועד בהצלחה !");
             btn.disabled = false;
             btn.textContent = "📤 שלח ותעד סגירת מתקן";
             window.print();
