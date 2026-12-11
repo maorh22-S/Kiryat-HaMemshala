@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מחולל שיבוץ עמדות</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 15px; background: #f4f6f8; color: #333; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h1, h2 { margin-top: 0; color: #1a73e8; }
+        label { display: block; font-weight: bold; margin: 10px 0 5px; }
+        input, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 14px; }
+        .row { display: flex; gap: 15px; }
+        .row > div { flex: 1; }
+        button { background: #1a73e8; color: white; border: none; padding: 12px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; margin-top: 15px; width: 100%; font-weight: bold; }
+        button:hover { background: #1557b0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background: #1a73e8; color: white; }
+        tr:nth-child(even) { background: #f9f9f9; }
+        .empty { color: #d93025; font-weight: bold; }
+        .hint { font-size: 12px; color: #666; margin-top: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>שיבוץ עובדים לעמדות</h1>
+    
+    <div class="row">
+        <div>
+            <label>שעת התחלת משמרת כללית:</label>
+            <input type="time" id="shiftStart" value="08:00">
+        </div>
+        <div>
+            <label>שעת סיום משמרת כללית:</label>
+            <input type="time" id="shiftEnd" value="16:00">
+        </div>
+    </div>
+
+    <label>שמות העמדות (מופרד בפסיקים):</label>
+    <input type="text" id="stationsInput" value="עמדה 1, עמדה 2, סיור">
+    <div class="hint">כמות העמדות נקבעת אוטומטית לפי מספר השמות שתזין כאן.</div>
+
+    <label>רשימת עובדים (פורמט: שם, שעת התחלה, שעת סיום - שורה לכל עובד):</label>
+    <textarea id="workersInput" rows="7">דני, 08:00, 16:00
+רוני, 08:00, 14:00
+נועה, 10:00, 16:00
+יוסי, 08:00, 16:00
+מיכל, 12:00, 16:00</textarea>
+
+    <button onclick="generateSchedule()">צור שיבוץ</button>
+</div>
+
+<div class="card" id="resultCard" style="display:none;">
+    <h2>טבלת שיבוץ</h2>
+    <div id="tableContainer"></div>
+</div>
+
+<script>
+    function timeToMinutes(timeStr) {
+        const [h, m] = timeStr.trim().split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+        const h = Math.floor(mins / 60).toString().padStart(2, '0');
+        const m = (mins % 60).toString().padStart(2, '0');
+        return `${h}:${m}`;
+    }
+
+    function generateSchedule() {
+        const shiftStart = timeToMinutes(document.getElementById('shiftStart').value);
+        const shiftEnd = timeToMinutes(document.getElementById('shiftEnd').value);
+        
+        const stations = document.getElementById('stationsInput').value
+            .split(',')
+            .map(s => s.trim())
+            .filter(s => s.length > 0);
+
+        const workersRaw = document.getElementById('workersInput').value.trim().split('\n');
+        const workers = workersRaw.map(line => {
+            const parts = line.split(',');
+            if (parts.length < 3) return null;
+            return {
+                name: parts[0].trim(),
+                start: timeToMinutes(parts[1]),
+                end: timeToMinutes(parts[2]),
+                hoursWorked: 0,
+                lastStation: null
+            };
+        }).filter(w => w !== null);
+
+        if (stations.length === 0 || workers.length === 0 || shiftStart >= shiftEnd) {
+            alert("נא לבדוק שכל השדות תקינים וששעת ההתחלה מוקדמת משעת הסיום.");
+            return;
+        }
+
+        let html = '<table><thead><tr><th>שעה</th>';
+        stations.forEach(st => html += `<th>${st}</th>`);
+        html += '</tr></thead><tbody>';
+
+        // מעבר על המשמרת בקפיצות של שעה (60 דקות)
+        for (let current = shiftStart; current < shiftEnd; current += 60) {
+            const nextHour = Math.min(current + 60, shiftEnd);
+            html += `<tr><td><strong>${minutesToTime(current)} - ${minutesToTime(nextHour)}</strong></td>`;
+
+            // סינון עובדים שזמינים בשעה הנוכחית
+            let available = workers.filter(w => w.start <= current && w.end >= nextHour);
+            
+            // מיון עובדים לפי מי שעבד הכי פחות שעות עד כה (לאיזון)
+            available.sort((a, b) => a.hoursWorked - b.hoursWorked);
+
+            let assignedThisHour = new Set();
+
+            stations.forEach(station => {
+                // העדפה למי שלא היה בעמדה הזו בשעה הקודמת
+                let candidate = available.find(w => !assignedThisHour.has(w.name) && w.lastStation !== station);
+                
+                // אם אין ברירה, קח כל עובד פנוי אחר
+                if (!candidate) {
+                    candidate = available.find(w => !assignedThisHour.has(w.name));
+                }
+
+                if (candidate) {
+                    assignedThisHour.add(candidate.name);
+                    candidate.hoursWorked += 1;
+                    candidate.lastStation = station;
+                    html += `<td>${candidate.name}</td>`;
+                } else {
+                    html += `<td class="empty">חסר עובד</td>`;
+                }
+            });
+
+            html += '</tr>';
+        }
+
+        html += '</tbody></table>';
+        document.getElementById('tableContainer').innerHTML = html;
+        document.getElementById('resultCard').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
