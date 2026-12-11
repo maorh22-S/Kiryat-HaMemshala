@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>שיבוץ עובדים לעמדות</title>
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; max-width: 850px; margin: 20px auto; padding: 0 15px; background: #f4f6f8; color: #333; }
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 15px; background: #f4f6f8; color: #333; }
         .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
         h1 { margin-top: 0; color: #0077b6; font-size: 26px; }
         h2 { margin-top: 0; color: #0077b6; font-size: 20px; }
         .section-title { font-weight: bold; margin: 20px 0 10px; font-size: 16px; color: #222; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+        .hint { font-size: 13px; color: #666; margin-bottom: 10px; }
         
         input[type="text"], input[type="time"] { 
-            padding: 9px 12px; 
+            padding: 8px 10px; 
             border: 1px solid #d0d7de; 
             border-radius: 8px; 
             font-size: 14px; 
@@ -21,17 +22,16 @@
             transition: border-color 0.2s;
         }
         input:focus { outline: none; border-color: #0077b6; }
-        input[type="time"] { width: 125px; text-align: center; }
+        input[type="time"] { width: 115px; text-align: center; }
 
         .shift-times { display: flex; gap: 25px; flex-wrap: wrap; align-items: center; }
         .time-group { display: flex; flex-direction: column; gap: 5px; }
         .time-group label { font-size: 14px; font-weight: bold; color: #444; }
 
         .dynamic-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-        .dynamic-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .station-input { flex: 1; min-width: 200px; max-width: 350px; }
-        .worker-name-input { flex: 1; min-width: 160px; max-width: 260px; }
-        .time-label-inline { font-size: 13px; color: #666; }
+        .dynamic-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #f9fbfd; padding: 8px 12px; border-radius: 8px; border: 1px solid #edf2f7; }
+        .name-input { flex: 1; min-width: 160px; max-width: 260px; }
+        .time-label-inline { font-size: 13px; color: #555; }
 
         .btn-add { 
             background: #0077b6; color: white; border: none; padding: 9px 16px; 
@@ -41,9 +41,10 @@
         .btn-add:hover { background: #005f92; }
 
         .btn-remove { 
-            background: #fee2e2; color: #dc2626; border: none; width: 34px; height: 34px; 
-            border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;
+            background: #fee2e2; color: #dc2626; border: none; width: 32px; height: 32px; 
+            border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px;
             display: flex; align-items: center; justify-content: center;
+            margin-right: auto;
         }
         .btn-remove:hover { background: #fecaca; }
 
@@ -59,7 +60,9 @@
         th { background: #0077b6; color: white; }
         tr:nth-child(even) { background: #f8fafc; }
         .empty { color: #d93025; font-weight: bold; background: #fff5f5; }
-        .summary { margin-top: 15px; font-size: 14px; background: #f0f7ff; padding: 12px; border-radius: 8px; border: 1px solid #cce3ff; }
+        .closed-cell { color: #999; background: #f1f5f9; }
+        .rest-cell { background: #eefbf3; color: #1e7e34; font-weight: 500; }
+        .summary { margin-top: 15px; font-size: 15px; background: #f0f7ff; padding: 14px; border-radius: 8px; border: 1px solid #cce3ff; line-height: 1.6; }
     </style>
 </head>
 <body>
@@ -78,7 +81,8 @@
         </div>
     </div>
 
-    <div class="section-title">עמדות שמירה (מספר השורות קובע את כמות העמדות)</div>
+    <div class="section-title">עמדות שמירה ושעות פעילות</div>
+    <div class="hint">טיפ: עמדה שתיקרא <b>מנוחה</b> תשבץ עובדים לסבב, אך לא תיספר בסיכום העמדות בסוף.</div>
     <div id="stationsList" class="dynamic-list"></div>
     <button type="button" class="btn-add" onclick="addStationRow()">+ הוסף עמדה</button>
 
@@ -95,12 +99,19 @@
     <div id="summaryContainer" class="summary"></div>
 </div>
 <script>
-    function addStationRow(defaultName = '') {
+    function addStationRow(defaultName = '', start = '', end = '') {
         const container = document.getElementById('stationsList');
+        const defaultStart = start || document.getElementById('shiftStart').value || '07:00';
+        const defaultEnd = end || document.getElementById('shiftEnd').value || '15:00';
+
         const row = document.createElement('div');
         row.className = 'dynamic-row';
         row.innerHTML = `
-            <input type="text" class="station-input" placeholder="שם העמדה (למשל: לובי א')" value="${defaultName}">
+            <input type="text" class="name-input station-name" placeholder="שם העמדה (למשל: לובי א')" value="${defaultName}">
+            <span class="time-label-inline">מ:</span>
+            <input type="time" class="station-start" value="${defaultStart}">
+            <span class="time-label-inline">עד:</span>
+            <input type="time" class="station-end" value="${defaultEnd}">
             <button type="button" class="btn-remove" onclick="this.parentElement.remove()" title="מחק עמדה">✕</button>
         `;
         container.appendChild(row);
@@ -114,7 +125,7 @@
         const row = document.createElement('div');
         row.className = 'dynamic-row';
         row.innerHTML = `
-            <input type="text" class="worker-name-input" placeholder="שם העובד" value="${defaultName}">
+            <input type="text" class="name-input worker-name" placeholder="שם העובד" value="${defaultName}">
             <span class="time-label-inline">מ:</span>
             <input type="time" class="worker-start" value="${defaultStart}">
             <span class="time-label-inline">עד:</span>
@@ -125,7 +136,7 @@
     }
 
     window.onload = function() {
-        ["לובי א'", "חניון", "סיור א'", "קדמי א'"].forEach(st => addStationRow(st));
+        ["לובי א'", "חניון", "סיור א'", "קדמי א'", "מנוחה"].forEach(st => addStationRow(st, "07:00", "15:00"));
         addWorkerRow("דני", "07:00", "15:00");
         addWorkerRow("רוני", "07:00", "13:00");
         addWorkerRow("נועה", "07:30", "15:00");
@@ -145,33 +156,102 @@
         return `${h}:${m}`;
     }
 
+    function isRestStation(stationName) {
+        return stationName.trim() === 'מנוחה';
+    }
+
+    // אלגוריתם שיבוץ הוגן שמונע חזרה רצופה על אותה עמדה ומחלק את העומס שווה בשווה
+    function findBestAssignment(activeStations, availableWorkers) {
+        let bestAssign = null;
+        let bestScore = Infinity;
+
+        function backtrack(stationIdx, usedSet, currentAssign, currentScore) {
+            if (currentScore >= bestScore) return;
+
+            if (stationIdx === activeStations.length) {
+                bestScore = currentScore;
+                bestAssign = [...currentAssign];
+                return;
+            }
+
+            const station = activeStations[stationIdx].name;
+            const isRest = isRestStation(station);
+
+            let candidates = availableWorkers.filter(w => !usedSet.has(w.name));
+
+            candidates.sort((a, b) => {
+                const aSame = a.lastStation === station ? 1 : 0;
+                const bSame = b.lastStation === station ? 1 : 0;
+                if (aSame !== bSame) return aSame - bSame;
+
+                if (isRest) {
+                    if (b.activeShifts !== a.activeShifts) return b.activeShifts - a.activeShifts;
+                    return a.restCount - b.restCount;
+                } else {
+                    if (a.activeShifts !== b.activeShifts) return a.activeShifts - b.activeShifts;
+                    return a.stationCounts[station] - b.stationCounts[station];
+                }
+            });
+
+            for (let worker of candidates) {
+                let penalty = 0;
+                if (worker.lastStation === station) penalty += 10000;
+                
+                if (isRest) {
+                    penalty -= worker.activeShifts * 50;
+                    penalty += worker.restCount * 30;
+                } else {
+                    penalty += worker.activeShifts * 100;
+                    penalty += worker.stationCounts[station] * 25;
+                }
+
+                usedSet.add(worker.name);
+                currentAssign.push(worker);
+                backtrack(stationIdx + 1, usedSet, currentAssign, currentScore + penalty);
+                currentAssign.pop();
+                usedSet.delete(worker.name);
+            }
+
+            currentAssign.push(null);
+            backtrack(stationIdx + 1, usedSet, currentAssign, currentScore + 100000);
+            currentAssign.pop();
+        }
+
+        backtrack(0, new Set(), [], 0);
+        return bestAssign;
+    }
+
     function generateSchedule() {
         const shiftStart = timeToMinutes(document.getElementById('shiftStart').value);
         const shiftEnd = timeToMinutes(document.getElementById('shiftEnd').value);
         
-        const stations = Array.from(document.querySelectorAll('.station-input'))
-            .map(input => input.value.trim())
-            .filter(val => val.length > 0);
+        const stationRows = document.querySelectorAll('#stationsList .dynamic-row');
+        const stations = Array.from(stationRows).map(row => {
+            const name = row.querySelector('.station-name').value.trim();
+            const start = timeToMinutes(row.querySelector('.station-start').value);
+            const end = timeToMinutes(row.querySelector('.station-end').value);
+            if (!name) return null;
+            return { name, start, end };
+        }).filter(s => s !== null);
 
         const workerRows = document.querySelectorAll('#workersList .dynamic-row');
-        const workers = Array.from(workerRows).map((row, idx) => {
-            const name = row.querySelector('.worker-name-input').value.trim();
+        const workers = Array.from(workerRows).map(row => {
+            const name = row.querySelector('.worker-name').value.trim();
             const start = timeToMinutes(row.querySelector('.worker-start').value);
             const end = timeToMinutes(row.querySelector('.worker-end').value);
             if (!name) return null;
             
             const stationCounts = {};
-            stations.forEach(st => stationCounts[st] = 0);
+            stations.forEach(st => stationCounts[st.name] = 0);
 
             return {
                 name,
                 start,
                 end,
-                minutesWorked: 0,
-                lastWorkedEnd: -1,
+                activeShifts: 0,
+                restCount: 0,
                 lastStation: null,
-                stationCounts,
-                initialOrder: idx
+                stationCounts
             };
         }).filter(w => w !== null);
 
@@ -180,10 +260,15 @@
             return;
         }
 
+        // איסוף כל נקודות הזמן (שעות עגולות + זמני פתיחה/סגירה של עמדות ועובדים)
         let timePoints = new Set([shiftStart, shiftEnd]);
         for (let t = shiftStart; t <= shiftEnd; t += 60) {
             timePoints.add(t);
         }
+        stations.forEach(st => {
+            if (st.start > shiftStart && st.start < shiftEnd) timePoints.add(st.start);
+            if (st.end > shiftStart && st.end < shiftEnd) timePoints.add(st.end);
+        });
         workers.forEach(w => {
             if (w.start > shiftStart && w.start < shiftEnd) timePoints.add(w.start);
             if (w.end > shiftStart && w.end < shiftEnd) timePoints.add(w.end);
@@ -191,50 +276,50 @@
         const sortedPoints = Array.from(timePoints).sort((a, b) => a - b);
 
         let html = '<table><thead><tr><th>שעה</th>';
-        stations.forEach(st => html += `<th>${st}</th>`);
+        stations.forEach(st => html += `<th>${st.name}</th>`);
         html += '</tr></thead><tbody>';
 
         for (let i = 0; i < sortedPoints.length - 1; i++) {
             const slotStart = sortedPoints[i];
             const slotEnd = sortedPoints[i + 1];
-            const slotDuration = slotEnd - slotStart;
 
             html += `<tr><td><strong>${minutesToTime(slotStart)} - ${minutesToTime(slotEnd)}</strong></td>`;
 
-            let available = workers.filter(w => w.start <= slotStart && w.end >= slotEnd);
+            // בדיקה אילו עמדות פתוחות במקטע הנוכחי
+            const openStations = stations.filter(st => st.start <= slotStart && st.end >= slotEnd);
+            const availableWorkers = workers.filter(w => w.start <= slotStart && w.end >= slotEnd);
 
-            available.sort((a, b) => {
-                const aRested = a.lastWorkedEnd < slotStart ? 0 : 1;
-                const bRested = b.lastWorkedEnd < slotStart ? 0 : 1;
-                if (aRested !== bRested) return aRested - bRested;
-                if (a.minutesWorked !== b.minutesWorked) return a.minutesWorked - b.minutesWorked;
-                return a.initialOrder - b.initialOrder;
+            const assignment = findBestAssignment(openStations, availableWorkers);
+
+            // איפוס עמדה אחרונה למי שלא שובץ במקטע הזה
+            const assignedNames = new Set(assignment.filter(w => w !== null).map(w => w.name));
+            workers.forEach(w => {
+                if (!assignedNames.has(w.name)) {
+                    w.lastStation = null;
+                }
             });
 
-            const selectedWorkers = available.slice(0, stations.length);
-            const assignedInSlot = new Set();
-
-            stations.forEach(station => {
-                let candidates = selectedWorkers.filter(w => !assignedInSlot.has(w.name));
-
-                candidates.sort((a, b) => {
-                    const countDiff = a.stationCounts[station] - b.stationCounts[station];
-                    if (countDiff !== 0) return countDiff;
-                    const aSameLast = a.lastStation === station ? 1 : 0;
-                    const bSameLast = b.lastStation === station ? 1 : 0;
-                    return aSameLast - bSameLast;
-                });
-
-                const chosen = candidates[0];
-                if (chosen) {
-                    assignedInSlot.add(chosen.name);
-                    chosen.minutesWorked += slotDuration;
-                    chosen.lastWorkedEnd = slotEnd;
-                    chosen.lastStation = station;
-                    chosen.stationCounts[station] += 1;
-                    html += `<td>${chosen.name}</td>`;
+            // בניית תאי השורה לכל העמדות (פתוחות וסגורות)
+            let openIdx = 0;
+            stations.forEach(st => {
+                const isOpen = st.start <= slotStart && st.end >= slotEnd;
+                if (!isOpen) {
+                    html += `<td class="closed-cell">—</td>`;
                 } else {
-                    html += `<td class="empty">חסר עובד</td>`;
+                    const chosen = assignment[openIdx++];
+                    if (chosen) {
+                        chosen.lastStation = st.name;
+                        chosen.stationCounts[st.name] += 1;
+                        if (isRestStation(st.name)) {
+                            chosen.restCount += 1;
+                            html += `<td class="rest-cell">${chosen.name}</td>`;
+                        } else {
+                            chosen.activeShifts += 1;
+                            html += `<td>${chosen.name}</td>`;
+                        }
+                    } else {
+                        html += `<td class="empty">חסר עובד</td>`;
+                    }
                 }
             });
 
@@ -244,15 +329,11 @@
         html += '</tbody></table>';
         document.getElementById('tableContainer').innerHTML = html;
 
-        let summaryHtml = '<strong>סיכום זמן עבודה בפועל בעמדות:</strong><br>';
-        workers.forEach(w => {
-            const hrs = (w.minutesWorked / 60).toFixed(1).replace('.0', '');
-            summaryHtml += `${w.name}: ${hrs} שעות | `;
-        });
-        document.getElementById('summaryContainer').innerHTML = summaryHtml.slice(0, -3);
-        document.getElementById('resultCard').style.display = 'block';
-    }
-</script>
-
-</body>
-</html>
+let summaryHtml = 'סיכום עמדות בפועל לכל עובד (לא כולל מנוחה):
+';
+workers.forEach(w => {
+summaryHtml += <b>${w.name}:</b> ${w.activeShifts} עמדות &nbsp;|&nbsp; ;
+});
+document.getElementById('summaryContainer').innerHTML = summaryHtml.slice(0, -19);
+document.getElementById('resultCard').style.display = 'block';
+}
