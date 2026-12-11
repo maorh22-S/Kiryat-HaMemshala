@@ -300,7 +300,7 @@
 
         const btn = document.getElementById('submitBtn');
         btn.disabled = true;
-        btn.textContent = "⏳ שולח לגיליון...";
+        btn.textContent = "⏳ שולח למאגר...";
 
         const formData = {
             action: "incidentReport",
@@ -323,7 +323,7 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
-            alert("✅ דוח האירוע נשלח ותועד בהצלחה בגיליון!");
+            alert("✅ דוח האירוע נשלח ותועד בהצלחה !");
             btn.disabled = false;
             btn.textContent = "📤 שלח ותעד דוח אירוע";
             openPreview();
