@@ -77,6 +77,29 @@
             border-top: 1px solid #e2e8f0;
             text-align: center;
         }
+        .floating-script-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 48px;
+            height: 48px;
+            background-color: #1e293b;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-size: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            z-index: 999;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+        .floating-script-btn:hover {
+            background-color: #0f172a;
+            transform: scale(1.1);
+        }
+
         .archive-btn {
             background-color: #f1f5f9;
             color: #334155;
@@ -410,6 +433,7 @@
         document.getElementById('printableReportArea').style.display = 'block';
     }
 </script>
+<a href="https://script.google.com/macros/s/AKfycbzaf0ggY1zrbpzA7VOfSWhcdGOpDQGCrE0tRbXSfKJycZlAcmJbIbyHsm7nnDYwK9BS/exec" target="_blank" class="floating-script-btn" title="סידור עבודה שבועי">⚙️</a>
 
 </body>
 </html>
