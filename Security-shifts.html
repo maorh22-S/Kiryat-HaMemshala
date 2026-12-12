@@ -119,7 +119,8 @@
 
 
     window.addEventListener('DOMContentLoaded', () => {
-        ["לובי","מנוחה", "צוס", "חניון", "סיור", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
+        addStationRow("לובי", "06:30", "15:00",1);
+        ["מנוחה", "צוס", "חניון", "סיור", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
         addStationRow("ספקים", "11:00", "12:00",2);
         addWorkerRow("מאבטח 1", "05:30", "15:00");
         addWorkerRow("מאבטח 2", "05:30", "15:00");
