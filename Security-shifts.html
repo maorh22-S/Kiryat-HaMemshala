@@ -28,6 +28,11 @@
         .btn-download:hover { background: #166534; }
         .live-counts { display: flex; justify-content: center; gap: 25px; margin-top: 22px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; font-weight: bold; color: #0b2239; }
         .btn-submit { margin-top: 12px; }
+        .btn-edit { background: #d97706; color: white; border: none; padding: 12px 20px; font-size: 15px; border-radius: 8px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: bold; transition: 0.2s; }
+        .btn-edit:hover { background: #b45309; }
+        .btn-edit.active { background: #0284c7; }
+        td.editable-cell { outline: 2px dashed #f59e0b; outline-offset: -3px; background: #fffbeb !important; cursor: text; }
+
 
 
         #tableContainer { background: #ffffff; padding: 2px; }
@@ -71,6 +76,8 @@
     <div id="tableContainer"></div>
     <div id="summaryContainer" class="summary"></div>
     <button type="button" class="btn-download" onclick="downloadTableImage()">הורד טבלה כתמונה</button>
+    <button type="button" id="editTableBtn" class="btn-edit" onclick="toggleTableEdit()">ערוך שמות בטבלה</button>
+
 </div>
 
 <script>
@@ -204,6 +211,13 @@
     }
 
     function generateSchedule() {
+        // איפוס מצב עריכה אם לחצו על צור שיבוץ מחדש באמצע עריכה
+        isEditingTable = false;
+        const editBtn = document.getElementById('editTableBtn');
+        if (editBtn) {
+            editBtn.innerText = 'ערוך שמות בטבלה';
+            editBtn.classList.remove('active');
+        }
         const shiftStart = toMins(document.getElementById('shiftStart').value);
         const shiftEnd = toMins(document.getElementById('shiftEnd').value);
         
@@ -367,6 +381,74 @@
         link.href = canvas.toDataURL('image/png');
         link.click();
     }
+        let isEditingTable = false;
+
+    function toggleTableEdit() {
+        const table = document.querySelector('#tableContainer table');
+        const btn = document.getElementById('editTableBtn');
+        if (!table) return;
+
+        isEditingTable = !isEditingTable;
+        const cells = table.querySelectorAll('tbody td:not(.time-col):not(.closed-cell)');
+
+        if (isEditingTable) {
+            btn.innerText = 'סיים עריכה ועדכן סיכום';
+            btn.classList.add('active');
+            cells.forEach(td => {
+                td.contentEditable = 'true';
+                td.classList.add('editable-cell');
+            });
+            if (cells[0]) cells[0].focus();
+        } else {
+            btn.innerText = 'ערוך שמות בטבלה';
+            btn.classList.remove('active');
+            cells.forEach(td => {
+                td.contentEditable = 'false';
+                td.classList.remove('editable-cell');
+                const txt = td.innerText.trim();
+                if (txt === 'חסר עובד' || txt === '') {
+                    td.innerText = 'חסר עובד';
+                    td.classList.add('empty');
+                } else {
+                    td.classList.remove('empty');
+                }
+            });
+            recalculateSummaryFromTable();
+        }
+    }
+
+    function recalculateSummaryFromTable() {
+        const table = document.querySelector('#tableContainer table');
+        if (!table) return;
+
+        const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.innerText.trim());
+        const counts = {};
+
+        // אתחול ספירה לכל העובדים שהוזנו ברשימה למעלה
+        document.querySelectorAll('.worker-name').forEach(input => {
+            const name = input.value.trim();
+            if (name) counts[name] = 0;
+        });
+
+        // ספירה מחדש מתוך תאי הטבלה (ללא עמודת שעות וללא עמודת מנוחה)
+        table.querySelectorAll('tbody tr').forEach(tr => {
+            Array.from(tr.children).forEach((td, colIdx) => {
+                if (colIdx === 0) return;
+                const stationName = headers[colIdx] || '';
+                if (isRest(stationName)) return;
+
+                const workerName = td.innerText.trim();
+                if (workerName && workerName !== 'חסר עובד' && !td.classList.contains('closed-cell')) {
+                    counts[workerName] = (counts[workerName] || 0) + 1;
+                }
+            });
+        });
+
+        const summaryItems = Object.entries(counts).map(([name, count]) => `<b>${name}:</b> ${count} עמדות`);
+        document.getElementById('summaryContainer').innerHTML = 
+            '<strong>סיכום עמדות בפועל לכל עובד (לא כולל מנוחה):</strong><br>' + summaryItems.join(' &nbsp;|&nbsp; ');
+    }
+
 </script>
 </body>
 </html>
