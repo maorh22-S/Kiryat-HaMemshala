@@ -173,3 +173,113 @@
     </div>
 </div>
 
+<script>
+    const GOOGLE_SCRIPT_URL = "https://google.com";
+    let base64Image = "";
+    let lastParsedData = null;
+
+    function handleImageSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const maxWidth = 1600;
+                const scale = Math.min(1, maxWidth / img.width);
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                base64Image = dataUrl.split(',')[1];
+
+                const preview = document.getElementById('previewImg');
+                preview.src = dataUrl;
+                preview.style.display = 'inline-block';
+                document.getElementById('scanBtn').style.display = 'block';
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function analyzeSheet() {
+        if (!base64Image) return;
+        const btn = document.getElementById('scanBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ מפענח כתב יד... (כ-5 שניות)";
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action: "scanRadioSheet",
+                mimeType: "image/jpeg",
+                imageBase64: base64Image
+            })
+        })
+        .then(res => res.json())
+        .then(response => {
+            if (response.status !== "success") {
+                alert("❌ שגיאה בפענוח: " + (response.message || "שגיאה לא ידועה"));
+                return;
+            }
+            lastParsedData = response.data;
+            renderTable(response.data);
+        })
+        .catch(err => alert("❌ שגיאת תקשורת: " + err.message))
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = "✨ פענח צילום וצור רשימה";
+        });
+    }
+
+    function renderTable(data) {
+        document.getElementById('resDate').textContent = data.date || 'לא זוהה';
+        document.getElementById('resLeader').textContent = data.shiftLeader || 'לא זוהה';
+
+        const tbody = document.getElementById('resultTableBody');
+        tbody.innerHTML = '';
+
+        (data.items || []).forEach(item => {
+            const tr = document.createElement('tr');
+            const warnA = (item.shiftA && item.returnedA !== 'כן') ? 'class="not-returned"' : '';
+            const warnB = (item.shiftB && item.returnedB !== 'כן') ? 'class="not-returned"' : '';
+            const warnC = (item.shiftC && item.returnedC !== 'כן') ? 'class="not-returned"' : '';
+
+            tr.innerHTML = `
+                <td><strong>${item.device || ''}</strong></td>
+                <td>${item.shiftA || ''}</td>
+                <td ${warnA}>${item.returnedA || ''}</td>
+                <td>${item.shiftB || ''}</td>
+                <td ${warnB}>${item.returnedB || ''}</td>
+                <td>${item.shiftC || ''}</td>
+                <td ${warnC}>${item.returnedC || ''}</td>
+                <td>${item.notes || ''}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('resultArea').style.display = 'block';
+    }
+
+    function copyListToClipboard() {
+        if (!lastParsedData) return;
+        let text = `📻 *מעקב מכשירי קשר* (${lastParsedData.date || ''})\nאחמ"ש: ${lastParsedData.shiftLeader || ''}\n\n`;
+        (lastParsedData.items || []).forEach(i => {
+            const parts = [];
+            if (i.shiftA) parts.push(`א': ${i.shiftA} (${i.returnedA === 'כן' ? 'הוחזר' : 'לא הוחזר'})`);
+            if (i.shiftB) parts.push(`ב': ${i.shiftB} (${i.returnedB === 'כן' ? 'הוחזר' : 'לא הוחזר'})`);
+            if (i.shiftC) parts.push(`ג': ${i.shiftC} (${i.returnedC === 'כן' ? 'הוחזר' : 'לא הוחזר'})`);
+            text += `• *${i.device}*: ${parts.join(' | ')}${i.notes ? ' [' + i.notes + ']' : ''}\n`;
+        });
+        navigator.clipboard.writeText(text).then(() => alert("✅ הרשימה הועתקה! ניתן להדביק בוואטסאפ."));
+    }
+</script>
+</body>
+</html>
