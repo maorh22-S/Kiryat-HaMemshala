@@ -17,6 +17,7 @@
             color: #2c3e50;
         }
         .container {
+            position: relative;
             background-color: #ffffff;
             padding: 35px 30px;
             border-radius: 12px;
@@ -78,11 +79,11 @@
             text-align: center;
         }
         .floating-script-btn {
-            position: fixed;
-            bottom: 20px;
-            left: 20px;
-            width: 48px;
-            height: 48px;
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            width: 38px;
+            height: 38px;
             background-color: #1e293b;
             color: #ffffff;
             border-radius: 50%;
@@ -90,9 +91,8 @@
             align-items: center;
             justify-content: center;
             text-decoration: none;
-            font-size: 20px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-            z-index: 999;
+            font-size: 17px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
             transition: transform 0.2s ease, background-color 0.2s ease;
         }
         .floating-script-btn:hover {
@@ -223,6 +223,7 @@
         <br>
         <a href="Security-shifts.html" class="shifts-link">📅 סידור עבודה / משמרות אבטחה</a>
     </div>
+<a href="https://script.google.com/macros/s/AKfycbzaf0ggY1zrbpzA7VOfSWhcdGOpDQGCrE0tRbXSfKJycZlAcmJbIbyHsm7nnDYwK9BS/exec" target="_blank" class="floating-script-btn" title="סידור עבודה שבועי">⚙️</a>
 
 </div>
 
@@ -433,7 +434,6 @@
         document.getElementById('printableReportArea').style.display = 'block';
     }
 </script>
-<a href="https://script.google.com/macros/s/AKfycbzaf0ggY1zrbpzA7VOfSWhcdGOpDQGCrE0tRbXSfKJycZlAcmJbIbyHsm7nnDYwK9BS/exec" target="_blank" class="floating-script-btn" title="סידור עבודה שבועי">⚙️</a>
 
 </body>
 </html>
