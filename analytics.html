@@ -172,7 +172,7 @@
         <button type="button" class="print-btn" onclick="window.print()">🖨️ הדפס סיכום / PDF</button>
     </div>
 
-    <div id="loader" class="loader">🔄 מושך ומנתח נתונים מכל לשוניות הגיליון...</div>
+    <div id="loader" class="loader">🔄 מושך ומנתח נתונים מהמאגר...</div>
 
     <div id="dashboardContent" style="display: none;">
         <div class="kpi-grid" id="kpiGrid"></div>
@@ -218,7 +218,7 @@
                 generateSummary();
             })
             .catch(err => {
-                document.getElementById('loader').textContent = '❌ שגיאה בטעינת הנתונים מהגיליון: ' + err.message;
+                document.getElementById('loader').textContent = '❌ שגיאה בטעינת הנתונים : ' + err.message;
             });
     });
 
