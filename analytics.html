@@ -269,7 +269,7 @@
             <div class="kpi-card ${delays.length > 0 ? 'warn' : 'good'}"><div class="kpi-num">${delays.length}</div><div class="kpi-label">עיכובי חשודים</div></div>
             <div class="kpi-card good"><div class="kpi-num">${drills.length}</div><div class="kpi-label">תרגילים שבוצעו</div></div>
             <div class="kpi-card ${notes.length > 3 ? 'alert' : ''}"><div class="kpi-num">${notes.length}</div><div class="kpi-label">הערות משמעת</div></div>
-            <div class="kpi-card ${abnormalClosings.length > 0 ? 'warn' : 'good'}"><div class="kpi-num">${closings.length} (${abnormalClosings.length} חריג)</div><div class="kpi-label">סגירות מתקן</div></div>
+            <div class="kpi-card ${abnormalClosings.length > 0 ? 'warn' : 'good'}"><div class="kpi-num" style="font-size: 22px; padding-top: 4px;">${closings.length} <span style="font-size: 14px; font-weight: normal;">(${abnormalClosings.length} חריג)</span></div><div class="kpi-label">סגירות מתקן</div></div>
         `;
 
         const insights = [];
