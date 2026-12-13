@@ -21,6 +21,7 @@
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            box-sizing: border-box;
         }
         .top-bar {
             display: flex;
@@ -57,9 +58,11 @@
             display: flex;
             gap: 15px;
             margin-bottom: 18px;
+            flex-wrap: wrap;
         }
         .form-group {
             flex: 1;
+            min-width: 140px;
             margin-bottom: 18px;
         }
         .row .form-group { margin-bottom: 0; }
@@ -81,6 +84,14 @@
         textarea {
             resize: vertical;
             min-height: 85px;
+        }
+        #injured-details-box {
+            display: none;
+            background-color: #fef2f2;
+            border: 1px solid #fca5a5;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
         }
         .actions-row {
             display: flex;
@@ -146,17 +157,8 @@
         }
         .report-table th {
             background-color: #f1f5f9;
-            width: 28%;
+            width: 30%;
         }
-        .injured-details-box {
-            display: none;
-            background-color: #fef2f2;
-            border: 1px solid #fca5a5;
-            padding: 14px;
-            border-radius: 8px;
-            margin-bottom: 18px;
-        }
-
         .modal-actions {
             display: flex;
             gap: 10px;
@@ -180,6 +182,7 @@
     <div class="page-title">🚨 דוח אירוע</div>
 
     <form id="incidentForm">
+        <!-- שורה 1: תאריך ושעת האירוע -->
         <div class="row">
             <div class="form-group">
                 <label for="incDate">תאריך האירוע:</label>
@@ -189,15 +192,23 @@
                 <label for="incTime">שעת האירוע:</label>
                 <input type="time" id="incTime" required>
             </div>
-             <div class="form-group">
+        </div>
+
+        <!-- שורה 2: תאריך ושעת דיווח האירוע -->
+        <div class="row">
+            <div class="form-group">
                 <label for="incReportDate">תאריך דיווח האירוע:</label>
                 <input type="date" id="incReportDate" required>
             </div>
-             <div class="form-group">
+            <div class="form-group">
                 <label for="incReportTime">שעת דיווח האירוע:</label>
                 <input type="time" id="incReportTime" required>
-                   <div class="row">
-            <div class="form-group" style="max-width: 170px;">
+            </div>
+        </div>
+
+        <!-- שורה 3: תפקיד ושם המדווח -->
+        <div class="row">
+            <div class="form-group" style="max-width: 180px;">
                 <label for="incReporterRole">תפקיד המדווח:</label>
                 <select id="incReporterRole">
                     <option value="אחמ&quot;ש">אחמ"ש</option>
@@ -210,7 +221,7 @@
             </div>
         </div>
 
-
+        <!-- שורה 4: סוג ומיקום האירוע -->
         <div class="row">
             <div class="form-group">
                 <label for="incType">סוג האירוע:</label>
@@ -253,13 +264,15 @@
             </div>
             <div class="form-group">
                 <label for="incInjured">פונו פצועים:</label>
-                <select id="incInjured">
+                <select id="incInjured" onchange="toggleInjuredBox()">
                     <option value="לא">לא</option>
                     <option value="כן">כן</option>
                 </select>
             </div>
         </div>
-            <div id="injured-details-box">
+
+        <!-- חלונית מוסתרת שנפתחת רק כשבוחרים "כן" -->
+        <div id="injured-details-box" style="display: none;">
             <label for="incInjuredDetails" style="color: #991b1b;">🚑 פרט מי פונה, מצבו ולאן פונה (בית חולים / מד"א):</label>
             <textarea id="incInjuredDetails" rows="2" placeholder="הזן שם המפונה, ת״ז, אופי הפציעה ולאן פונה..."></textarea>
         </div>
@@ -280,18 +293,17 @@
         </div>
 
         <table class="report-table">
-            <tr><th>תאריך ושעה</th><td id="viewDateTime"></td></tr>
-            <tr><th>תאריך דיווח האירוע</th><td id="viewReportDate"></td></tr>
+            <tr><th>תאריך ושעת אירוע</th><td id="viewDateTime"></td></tr>
+            <tr><th>תאריך ושעת דיווח</th><td id="viewReportDateTime"></td></tr>
             <tr><th>סוג אירוע</th><td id="viewType"></td></tr>
             <tr><th>מיקום במתקן</th><td id="viewLocation"></td></tr>
-            <tr><th>מדווח / אחמ"ש</th><td id="viewReporter"></td></tr>
+            <tr><th>מדווח</th><td id="viewReporter"></td></tr>
             <tr><th>פרטי מעורבים</th><td id="viewInvolved"></td></tr>
             <tr><th>תיאור האירוע</th><td id="viewDescription"></td></tr>
             <tr><th>פעולות שננקטו</th><td id="viewActions"></td></tr>
             <tr><th>בוצע כח סביר</th><td id="viewForce"></td></tr>
             <tr><th>פונו פצועים</th><td id="viewInjured"></td></tr>
             <tr id="viewInjuredDetailsRow" style="display: none;"><th>פרטי מפונים</th><td id="viewInjuredDetails"></td></tr>
-
         </table>
 
         <div class="modal-actions no-print">
@@ -301,43 +313,15 @@
     </div>
 </div>
 <script>
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+    const GOOGLE_SCRIPT_URL = "https://google.com";
 
     const now = new Date();
+    const currentTimeStr = now.toTimeString().slice(0, 5);
     document.getElementById('incDate').valueAsDate = now;
+    document.getElementById('incTime').value = currentTimeStr;
     document.getElementById('incReportDate').valueAsDate = now;
-    document.getElementById('incReportTime').value = now.toTimeString().slice(0, 5);
-    document.getElementById('incTime').value = now.toTimeString().slice(0, 5);
+    document.getElementById('incReportTime').value = currentTimeStr;
 
-    function openPreview() {
-        const d = document.getElementById('incDate').value || "---";
-        const t = document.getElementById('incTime').value || "---";
-        document.getElementById('viewDateTime').textContent = `${d} | בשעה ${t}`;
-        document.getElementById('viewReportDate').textContent = `${d} | בשעה ${t}`;
-        document.getElementById('viewType').textContent = document.getElementById('incType').value;
-        document.getElementById('viewLocation').textContent = document.getElementById('incLocation').value || "---";
-        document.getElementById('viewReporter').textContent = document.getElementById('incReporter').value || "---";
-        document.getElementById('viewInvolved').innerText = document.getElementById('incInvolved').value || "ללא";
-        document.getElementById('viewDescription').innerText = document.getElementById('incDescription').value || "---";
-        document.getElementById('viewActions').innerText = document.getElementById('incActions').value || "---";
-        document.getElementById('viewForce').textContent = document.getElementById('incForce').value;
-        document.getElementById('viewInjured').textContent = document.getElementById('incInjured').value;
-
-        document.getElementById('reportModal').style.display = 'flex';
-                const role = document.getElementById('incReporterRole').value;
-        const name = document.getElementById('incReporterName').value || "---";
-        document.getElementById('viewReporter').textContent = `${role}: ${name}`;
-
-        const injuredVal = document.getElementById('incInjured').value;
-        const detailsRow = document.getElementById('viewInjuredDetailsRow');
-        if (injuredVal === "כן") {
-            detailsRow.style.display = 'table-row';
-            document.getElementById('viewInjuredDetails').innerText = document.getElementById('incInjuredDetails').value || "---";
-        } else {
-            detailsRow.style.display = 'none';
-        }
-
-    }
     function toggleInjuredBox() {
         const isYes = document.getElementById('incInjured').value === "כן";
         const box = document.getElementById('injured-details-box');
@@ -347,6 +331,37 @@
         if (!isYes) textarea.value = '';
     }
 
+    function openPreview() {
+        const d = document.getElementById('incDate').value || "---";
+        const t = document.getElementById('incTime').value || "---";
+        const rd = document.getElementById('incReportDate').value || "---";
+        const rt = document.getElementById('incReportTime').value || "---";
+        const role = document.getElementById('incReporterRole').value;
+        const name = document.getElementById('incReporterName').value || "---";
+        const injuredVal = document.getElementById('incInjured').value;
+        const injuredDetailsVal = document.getElementById('incInjuredDetails').value;
+
+        document.getElementById('viewDateTime').textContent = `${d} | בשעה ${t}`;
+        document.getElementById('viewReportDateTime').textContent = `${rd} | בשעה ${rt}`;
+        document.getElementById('viewType').textContent = document.getElementById('incType').value;
+        document.getElementById('viewLocation').textContent = document.getElementById('incLocation').value || "---";
+        document.getElementById('viewReporter').textContent = `${role}: ${name}`;
+        document.getElementById('viewInvolved').innerText = document.getElementById('incInvolved').value || "ללא";
+        document.getElementById('viewDescription').innerText = document.getElementById('incDescription').value || "---";
+        document.getElementById('viewActions').innerText = document.getElementById('incActions').value || "---";
+        document.getElementById('viewForce').textContent = document.getElementById('incForce').value;
+        document.getElementById('viewInjured').textContent = injuredVal;
+
+        const detailsRow = document.getElementById('viewInjuredDetailsRow');
+        if (injuredVal === "כן") {
+            detailsRow.style.display = 'table-row';
+            document.getElementById('viewInjuredDetails').innerText = injuredDetailsVal || "---";
+        } else {
+            detailsRow.style.display = 'none';
+        }
+
+        document.getElementById('reportModal').style.display = 'flex';
+    }
 
     function closePreview() {
         document.getElementById('reportModal').style.display = 'none';
@@ -357,7 +372,10 @@
 
         const btn = document.getElementById('submitBtn');
         btn.disabled = true;
-        btn.textContent = "⏳ שולח למאגר...";
+        btn.textContent = "⏳ שולח לגיליון...";
+
+        const role = document.getElementById('incReporterRole').value;
+        const name = document.getElementById('incReporterName').value.trim();
 
         const formData = {
             action: "incidentReport",
@@ -365,21 +383,15 @@
             time: document.getElementById('incTime').value,
             type: document.getElementById('incType').value,
             location: document.getElementById('incLocation').value,
-            reporter: document.getElementById('incReporter').value,
+            reporter: `${role} - ${name}`,
             involved: document.getElementById('incInvolved').value,
             description: document.getElementById('incDescription').value,
             actions: document.getElementById('incActions').value,
             reasonableForce: document.getElementById('incForce').value,
             evacuatedInjured: document.getElementById('incInjured').value,
             reportDate: document.getElementById('incReportDate').value,
-            reportDate: document.getElementById('incReportTime').value
-            reporter: `${document.getElementById('incReporterRole').value} - ${document.getElementById('incReporterName').value.trim()}`,
-            reasonableForce: document.getElementById('incForce').value,
-            evacuatedInjured: document.getElementById('incInjured').value,
-            reportDate: document.getElementById('incReportDate').value,
             reportTime: document.getElementById('incReportTime').value,
             injuredDetails: document.getElementById('incInjured').value === "כן" ? document.getElementById('incInjuredDetails').value : "אין"
-
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
@@ -389,7 +401,7 @@
             body: JSON.stringify(formData)
         })
         .then(() => {
-            alert("✅ דוח האירוע נשלח ותועד בהצלחה !");
+            alert("✅ דוח האירוע נשלח ותועד בהצלחה בגיליון!");
             btn.disabled = false;
             btn.textContent = "📤 שלח ותעד דוח אירוע";
             openPreview();
