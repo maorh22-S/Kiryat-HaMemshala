@@ -148,6 +148,15 @@
             background-color: #f1f5f9;
             width: 28%;
         }
+        .injured-details-box {
+            display: none;
+            background-color: #fef2f2;
+            border: 1px solid #fca5a5;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
         .modal-actions {
             display: flex;
             gap: 10px;
@@ -187,12 +196,20 @@
              <div class="form-group">
                 <label for="incReportTime">שעת דיווח האירוע:</label>
                 <input type="time" id="incReportTime" required>
+                   <div class="row">
+            <div class="form-group" style="max-width: 170px;">
+                <label for="incReporterRole">תפקיד המדווח:</label>
+                <select id="incReporterRole">
+                    <option value="אחמ&quot;ש">אחמ"ש</option>
+                    <option value="מאבטח">מאבטח</option>
+                </select>
             </div>
             <div class="form-group">
-                <label for="incReporter">מדווח / אחמ"ש:</label>
-                <input type="text" id="incReporter" placeholder="שם מלא..." required>
+                <label for="incReporterName">שם מלא של המדווח:</label>
+                <input type="text" id="incReporterName" placeholder="הכנס שם פרטי ומשפחה..." required>
             </div>
         </div>
+
 
         <div class="row">
             <div class="form-group">
@@ -242,6 +259,10 @@
                 </select>
             </div>
         </div>
+            <div id="injured-details-box">
+            <label for="incInjuredDetails" style="color: #991b1b;">🚑 פרט מי פונה, מצבו ולאן פונה (בית חולים / מד"א):</label>
+            <textarea id="incInjuredDetails" rows="2" placeholder="הזן שם המפונה, ת״ז, אופי הפציעה ולאן פונה..."></textarea>
+        </div>
 
         <div class="actions-row">
             <button type="button" class="preview-btn" onclick="openPreview()">👁️ תצוגה מקדימה / הדפסה</button>
@@ -269,6 +290,8 @@
             <tr><th>פעולות שננקטו</th><td id="viewActions"></td></tr>
             <tr><th>בוצע כח סביר</th><td id="viewForce"></td></tr>
             <tr><th>פונו פצועים</th><td id="viewInjured"></td></tr>
+            <tr id="viewInjuredDetailsRow" style="display: none;"><th>פרטי מפונים</th><td id="viewInjuredDetails"></td></tr>
+
         </table>
 
         <div class="modal-actions no-print">
@@ -301,7 +324,29 @@
         document.getElementById('viewInjured').textContent = document.getElementById('incInjured').value;
 
         document.getElementById('reportModal').style.display = 'flex';
+                const role = document.getElementById('incReporterRole').value;
+        const name = document.getElementById('incReporterName').value || "---";
+        document.getElementById('viewReporter').textContent = `${role}: ${name}`;
+
+        const injuredVal = document.getElementById('incInjured').value;
+        const detailsRow = document.getElementById('viewInjuredDetailsRow');
+        if (injuredVal === "כן") {
+            detailsRow.style.display = 'table-row';
+            document.getElementById('viewInjuredDetails').innerText = document.getElementById('incInjuredDetails').value || "---";
+        } else {
+            detailsRow.style.display = 'none';
+        }
+
     }
+    function toggleInjuredBox() {
+        const isYes = document.getElementById('incInjured').value === "כן";
+        const box = document.getElementById('injured-details-box');
+        const textarea = document.getElementById('incInjuredDetails');
+        box.style.display = isYes ? 'block' : 'none';
+        textarea.required = isYes;
+        if (!isYes) textarea.value = '';
+    }
+
 
     function closePreview() {
         document.getElementById('reportModal').style.display = 'none';
@@ -328,6 +373,13 @@
             evacuatedInjured: document.getElementById('incInjured').value,
             reportDate: document.getElementById('incReportDate').value,
             reportDate: document.getElementById('incReportTime').value
+            reporter: `${document.getElementById('incReporterRole').value} - ${document.getElementById('incReporterName').value.trim()}`,
+            reasonableForce: document.getElementById('incForce').value,
+            evacuatedInjured: document.getElementById('incInjured').value,
+            reportDate: document.getElementById('incReportDate').value,
+            reportTime: document.getElementById('incReportTime').value,
+            injuredDetails: document.getElementById('incInjured').value === "כן" ? document.getElementById('incInjuredDetails').value : "אין"
+
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
