@@ -384,6 +384,8 @@
                 <tr><th>פעולות שננקטו</th><td>${item.actions || '---'}</td></tr>
                 <tr><th>בוצע כח סביר</th><td>${item.force || 'לא'}</td></tr>
                 <tr><th>פונו פצועים</th><td>${item.injured || 'לא'}</td></tr>
+                ${item.injured === 'כן' ? `<tr><th>פרטי מפונים</th><td>${item.injuredDetails || '---'}</td></tr>` : ''}
+
             `;
         } else if (type === 'delay') {
             titleEl.textContent = `דו"ח עיכוב`;
