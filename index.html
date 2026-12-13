@@ -376,6 +376,7 @@
             titleEl.textContent = `דוח אירוע - ${item.type}`;
             rowsHtml = `
                 <tr><th>תאריך ושעה</th><td>${item.date} | ${item.time}</td></tr>
+                <tr><th>תאריך ושעת דיווח</th><td>${item.reportDate} | ${item.reportTime}</td></tr>
                 <tr><th>מיקום האירוע</th><td>${item.location}</td></tr>
                 <tr><th>מדווח / אחמ"ש</th><td>${item.reporter}</td></tr>
                 <tr><th>פרטי מעורבים</th><td>${item.involved || 'ללא'}</td></tr>
