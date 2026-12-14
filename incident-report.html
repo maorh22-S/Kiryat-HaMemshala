@@ -165,6 +165,9 @@
             margin-top: 20px;
         }
         @media print {
+            @page {
+                margin: 0;
+            }
             body * { visibility: hidden; }
             #reportModal, #reportModal * { visibility: visible; }
             #reportModal { position: absolute; left: 0; top: 0; background: none; }
@@ -228,6 +231,7 @@
                 <select id="incType">
                     <option value="חפץ חשוד / אדם חשוד">חפץ חשוד / אדם חשוד</option>
                     <option value="הפרת סדר / התקהלות">הפרת סדר / התקהלות</option>
+                    <option value="אלימות">אלימות</option>
                     <option value="אירוע רפואי">אירוע רפואי</option>
                     <option value="תקלה טכנית / בטיחות">תקלה טכנית / בטיחות</option>
                     <option value="אחר">אחר</option>
