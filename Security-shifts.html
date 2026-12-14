@@ -351,7 +351,7 @@
                         ch.stationCounts[st.name]++;
                         if (isRest(st.name)) { ch.restCount++; html += `<td class="rest-cell">${ch.name}</td>`; }
                         else { ch.activeShifts++; html += `<td>${ch.name}</td>`; }
-                    } else html += '<td class="empty">חסר עובד</td>';
+                    } else html += '<td class="empty">חוסר </td>';
                 }
             });
             html += '</tr>';
@@ -468,8 +468,8 @@
                 td.contentEditable = 'false';
                 td.classList.remove('editable-cell');
                 const txt = td.innerText.trim();
-                if (txt === 'חסר עובד' || txt === '') {
-                    td.innerText = 'חסר עובד';
+                if (txt === 'חוסר' || txt === '') {
+                    td.innerText = 'חוסר';
                     td.classList.add('empty');
                 } else {
                     td.classList.remove('empty');
@@ -500,7 +500,7 @@
                 if (isRest(stationName)) return;
 
                 const workerName = td.innerText.trim();
-                if (workerName && workerName !== 'חסר עובד' && !td.classList.contains('closed-cell')) {
+                if (workerName && workerName !== 'חוסר' && !td.classList.contains('closed-cell')) {
                     counts[workerName] = (counts[workerName] || 0) + 1;
                 }
             });
