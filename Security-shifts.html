@@ -94,7 +94,7 @@
     function addStationRow(name = '', start = '', end = '', priority = null) {
         const list = document.getElementById('stationsList');
         const nextNum = priority !== null ? priority : list.children.length + 1;
-        const s = start || document.getElementById('shiftStart').value || '06:00';
+        const s = start || document.getElementById('shiftStart').value || '07:00';
         const e = end || document.getElementById('shiftEnd').value || '15:00';
         const row = document.createElement('div');
         row.className = 'dynamic-row';
@@ -170,7 +170,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
         addStationRow("לובי", "06:30", "15:00",1);
-        ["מנוחה", "צוס", "חניון", "סיור", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
+        ["מנוחה", "צוס","מנוחה", "חניון", "סיור", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
         addStationRow("ספקים", "11:00", "12:00",2);
         addWorkerRow("מאבטח 1", "05:30", "15:00");
         addWorkerRow("מאבטח 2", "05:30", "15:00");
