@@ -91,11 +91,17 @@
         if (el) el.innerHTML = `סה"כ עמדות: ${stCount} &nbsp;|&nbsp; סה"כ עובדים: ${wkCount}`;
     }
 
-    function addStationRow(name = '', start = '', end = '', priority = null) {
+        function addStationRow(name = '', start = '', end = '', priority = null) {
         const list = document.getElementById('stationsList');
         const nextNum = priority !== null ? priority : list.children.length + 1;
-        const s = start || document.getElementById('shiftStart').value || '07:00';
-        const e = end || document.getElementById('shiftEnd').value || '15:00';
+        
+        // שליפת שעות המשמרת המוזנות כרגע למעלה
+        const currentShiftStart = document.getElementById('shiftStart').value;
+        const currentShiftEnd = document.getElementById('shiftEnd').value;
+        
+        const s = start !== '' ? start : currentShiftStart;
+        const e = end !== '' ? end : currentShiftEnd;
+        
         const row = document.createElement('div');
         row.className = 'dynamic-row';
         row.draggable = true;
@@ -126,37 +132,14 @@
         updateLiveCounts();
     }
 
-    // חישוב מיקום השורה בזמן גרירה
-    function getDragAfterElement(container, y) {
-        const draggableElements = [...container.querySelectorAll('.dynamic-row:not(.dragging)')];
-        return draggableElements.reduce((closest, child) => {
-            const box = child.getBoundingClientRect();
-            const offset = y - box.top - box.height / 2;
-            if (offset < 0 && offset > closest.offset) {
-                return { offset: offset, element: child };
-            } else {
-                return closest;
-            }
-        }, { offset: Number.NEGATIVE_INFINITY }).element;
-    }
-
-    // הפעלת אזור הגרירה על רשימת העמדות
-    window.addEventListener('DOMContentLoaded', () => {
-        const stationsList = document.getElementById('stationsList');
-        stationsList.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            const dragging = document.querySelector('.dragging');
-            if (!dragging) return;
-            const afterElement = getDragAfterElement(stationsList, e.clientY);
-            if (afterElement == null) stationsList.appendChild(dragging);
-            else stationsList.insertBefore(dragging, afterElement);
-        });
-    });
-
-
     function addWorkerRow(name = '', start = '', end = '') {
-        const s = start || document.getElementById('shiftStart').value || '07:00';
-        const e = end || document.getElementById('shiftEnd').value || '15:00';
+        // שליפת שעות המשמרת המוזנות כרגע למעלה
+        const currentShiftStart = document.getElementById('shiftStart').value;
+        const currentShiftEnd = document.getElementById('shiftEnd').value;
+        
+        const s = start !== '' ? start : currentShiftStart;
+        const e = end !== '' ? end : currentShiftEnd;
+        
         const row = document.createElement('div');
         row.className = 'dynamic-row';
         row.innerHTML = `<input type="text" class="name-input worker-name" placeholder="שם העובד" value="${name}" oninput="updateLiveCounts()">
@@ -166,6 +149,7 @@
         document.getElementById('workersList').appendChild(row);
         updateLiveCounts();
     }
+
 
 
     window.addEventListener('DOMContentLoaded', () => {
