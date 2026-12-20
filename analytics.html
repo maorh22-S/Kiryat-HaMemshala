@@ -86,14 +86,22 @@
             gap: 14px;
             margin-bottom: 25px;
         }
-        .kpi-card {
+                .kpi-card {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-top: 4px solid #3b82f6;
             border-radius: 8px;
             padding: 15px;
             text-align: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+            background-color: #ffffff;
+        }
+
         .kpi-card.alert { border-top-color: #dc2626; }
         .kpi-card.warn { border-top-color: #d97706; }
         .kpi-card.good { border-top-color: #16a34a; }
@@ -175,6 +183,16 @@
     <div id="loader" class="loader">🔄 מושך ומנתח נתונים מהמאגר...</div>
 
     <div id="dashboardContent" style="display: none;">
+            <!-- תצוגת דף פירוט ללחיצה על קוביה -->
+    <div id="drilldownView" style="display: none;">
+        <div class="top-bar no-print" style="background: #f8fafc; padding: 12px 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <button type="button" class="back-btn" style="background-color: #1e3a8a; font-size: 15px;" onclick="closeDrilldown()">חזרה לדף מנהלים ⬅</button>
+            <button type="button" class="print-btn" onclick="window.print()">🖨️ הדפס רשימה</button>
+        </div>
+        <div class="page-title" id="drilldownTitle" style="margin-top: 15px;"></div>
+        <div id="drilldownTableArea"></div>
+    </div>
+
         <div class="kpi-grid" id="kpiGrid"></div>
 
         <div class="insights-box">
@@ -195,6 +213,7 @@
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
     let rawData = null;
+    let currentFiltered = {};
 
     window.addEventListener('DOMContentLoaded', () => {
         const currentYear = new Date().getFullYear();
@@ -262,15 +281,132 @@
         const missingEquipShifts = shifts.filter(s => s.equipment === 'חוסר ציוד');
         const abnormalClosings = closings.filter(c => c.status && c.status.includes('⚠️'));
 
+                currentFiltered = { shifts, missingEquipShifts, incidents, delays, drills, notes, closings, employees };
+
         document.getElementById('kpiGrid').innerHTML = `
-            <div class="kpi-card"><div class="kpi-num">${shifts.length}</div><div class="kpi-label">דוחות משמרת</div></div>
-            <div class="kpi-card ${missingEquipShifts.length > 0 ? 'warn' : 'good'}"><div class="kpi-num">${missingEquipShifts.length}</div><div class="kpi-label">דיווחי חוסר ציוד</div></div>
-            <div class="kpi-card ${incidents.length > 0 ? 'alert' : 'good'}"><div class="kpi-num">${incidents.length}</div><div class="kpi-label">אירועים חריגים</div></div>
-            <div class="kpi-card ${delays.length > 0 ? 'warn' : 'good'}"><div class="kpi-num">${delays.length}</div><div class="kpi-label">עיכובי חשודים</div></div>
-            <div class="kpi-card good"><div class="kpi-num">${drills.length}</div><div class="kpi-label">תרגילים שבוצעו</div></div>
-            <div class="kpi-card ${notes.length > 3 ? 'alert' : ''}"><div class="kpi-num">${notes.length}</div><div class="kpi-label">הערות משמעת</div></div>
-            <div class="kpi-card ${abnormalClosings.length > 0 ? 'warn' : 'good'}"><div class="kpi-num" style="font-size: 22px; padding-top: 4px;">${closings.length} <span style="font-size: 14px; font-weight: normal;">(${abnormalClosings.length} חריג)</span></div><div class="kpi-label">סגירות מתקן</div></div>
+            <div class="kpi-card" onclick="openDrilldown('shifts')" title="לחץ לצפייה בכל דוחות המשמרת">
+                <div class="kpi-num">${shifts.length}</div>
+                <div class="kpi-label">דוחות משמרת 🔍</div>
+            </div>
+            <div class="kpi-card ${missingEquipShifts.length > 0 ? 'warn' : 'good'}" onclick="openDrilldown('equip')" title="לחץ לצפייה בדיווחי חוסר ציוד">
+                <div class="kpi-num">${missingEquipShifts.length}</div>
+                <div class="kpi-label">דיווחי חוסר ציוד 🔍</div>
+            </div>
+            <div class="kpi-card ${incidents.length > 0 ? 'alert' : 'good'}" onclick="openDrilldown('incidents')" title="לחץ לצפייה בכל האירועים">
+                <div class="kpi-num">${incidents.length}</div>
+                <div class="kpi-label">אירועים חריגים 🔍</div>
+            </div>
+            <div class="kpi-card ${delays.length > 0 ? 'warn' : 'good'}" onclick="openDrilldown('delays')" title="לחץ לצפייה בכל העיכובים">
+                <div class="kpi-num">${delays.length}</div>
+                <div class="kpi-label">עיכובי חשודים 🔍</div>
+            </div>
+            <div class="kpi-card good" onclick="openDrilldown('drills')" title="לחץ לצפייה בכל התרגילים">
+                <div class="kpi-num">${drills.length}</div>
+                <div class="kpi-label">תרגילים שבוצעו 🔍</div>
+            </div>
+            <div class="kpi-card ${notes.length > 3 ? 'alert' : ''}" onclick="openDrilldown('notes')" title="לחץ לצפייה בהערות משמעת">
+                <div class="kpi-num">${notes.length}</div>
+                <div class="kpi-label">הערות משמעת 🔍</div>
+            </div>
+            <div class="kpi-card ${abnormalClosings.length > 0 ? 'warn' : 'good'}" onclick="openDrilldown('closings')" title="לחץ לצפייה בדוחות סגירה">
+                <div class="kpi-num" style="font-size: 22px; padding-top: 4px;">${closings.length} <span style="font-size: 14px; font-weight: normal;">(${abnormalClosings.length} חריג)</span></div>
+                <div class="kpi-label">סגירות מתקן 🔍</div>
+            </div>
         `;
+
+        function openDrilldown(category) {
+        const d = currentFiltered;
+        const titleEl = document.getElementById('drilldownTitle');
+        const areaEl = document.getElementById('drilldownTableArea');
+        let html = '';
+
+        if (category === 'shifts') {
+            titleEl.textContent = `📋 פירוט דוחות משמרת (${d.shifts.length})`;
+            if (d.shifts.length === 0) html = '<p>אין דוחות משמרת בתקופה זו.</p>';
+            else {
+                html = `<table class="detail-table"><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש</th><th>ציוד</th><th>נוהל יומי / תתל"מ</th><th>שוטף וחריגים</th></tr></thead><tbody>`;
+                d.shifts.forEach(s => {
+                    html += `<tr><td>${s.date}</td><td><strong>${s.shift}</strong></td><td>${s.leader}</td><td>${s.equipment} ${s.missingDetails ? '(' + s.missingDetails + ')' : ''}</td><td>${s.dailyProcedure || '-'} | ${s.tatlam || '-'}</td><td>${s.routine || '-'} | ${s.exceptions || '-'}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+        } else if (category === 'equip') {
+            titleEl.textContent = `⚠️ פירוט דיווחי חוסר ציוד (${d.missingEquipShifts.length})`;
+            if (d.missingEquipShifts.length === 0) html = '<p>לא דווחו חוסרי ציוד בתקופה זו.</p>';
+            else {
+                html = `<table class="detail-table"><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש מדווח</th><th>פירוט החוסר</th></tr></thead><tbody>`;
+                d.missingEquipShifts.forEach(s => {
+                    html += `<tr><td>${s.date}</td><td>${s.shift}</td><td>${s.leader}</td><td style="color:#b91c1c; font-weight:bold;">${s.missingDetails || 'ללא פירוט'}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+        } else if (category === 'incidents') {
+            titleEl.textContent = `🚨 פירוט אירועים חריגים (${d.incidents.length})`;
+            if (d.incidents.length === 0) html = '<p>אין אירועים חריגים בתקופה זו.</p>';
+            else {
+                html = `<table class="detail-table"><thead><tr><th>תאריך ושעה</th><th>סוג אירוע</th><th>מיקום</th><th>מדווח</th><th>תיאור וטיפול</th><th>כח / פצועים</th></tr></thead><tbody>`;
+                d.incidents.forEach(i => {
+                    html += `<tr><td>${i.date} ${i.time}</td><td><strong>${i.type}</strong></td><td>${i.location}</td><td>${i.reporter}</td><td>${i.description}<br><small>טיפול: ${i.actions || '-'}</small></td><td>כח: ${i.force || 'לא'} | פצועים: ${i.injured || 'לא'} ${i.injuredDetails ? '(' + i.injuredDetails + ')' : ''}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+        } else if (category === 'delays') {
+            titleEl.textContent = `⏳ פירוט עיכובי חשודים (${d.delays.length})`;
+            if (d.delays.length === 0) html = '<p>אין עיכובים בתקופה זו.</p>';
+            else {
+                html = `<table class="detail-table"><thead><tr><th>תאריך</th><th>שעות</th><th>שם המעוכב</th><th>ת"ז</th><th>מיקום ומעכב</th><th>עילה ותוצאה</th></tr></thead><tbody>`;
+                d.delays.forEach(dl => {
+                    html += `<tr><td>${dl.date}</td><td>${dl.startTime} - ${dl.endTime || '---'}</td><td><strong>${dl.personName}</strong></td><td>${dl.personId}</td><td>${dl.location} (${dl.officer})</td><td>${dl.reason}<br><small>תוצאה: ${dl.outcome || '-'}</small></td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+        } else if (category === 'drills') {
+            titleEl.textContent = `🎯 פירוט תרגילים שבוצעו (${d.drills.length})`;
+            if (d.drills.length === 0) html = '<p>אין תרגילים בתקופה זו.</p>';
+            else {
+                html = `<table class="detail-table"><thead><tr><th>תאריך ושעה</th><th>סוג תרגיל</th><th>מיקום</th><th>מנהל תרגיל</th><th>משתתפים</th><th>מהלך, לקחים וציון</th></tr></thead><tbody>`;
+                d.drills.forEach(dr => {
+                    html += `<tr><td>${dr.date} ${dr.time}</td><td><strong>${dr.type}</strong></td><td>${dr.location}</td><td>${dr.manager}</td><td>${dr.participants}</td><td>${dr.description}<br><small>לקחים: ${dr.lessons || '-'}</small> <strong>[${dr.score || '-'}]</strong></td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+        } else if (category === 'notes') {
+            titleEl.textContent = `⏱️ פירוט הערות משמעת ואיחורים (${d.notes.length})`;
+            if (d.notes.length === 0) html = '<p>אין הערות משמעת בתקופה זו.</p>';
+            else {
+                html = `<table class="detail-table"><thead><tr><th>תאריך</th><th>שם עובד</th><th>תפקיד</th><th>תוכן ההערה</th><th>נרשם ע"י</th></tr></thead><tbody>`;
+                d.notes.forEach(n => {
+                    const emp = d.employees.find(e => String(e.id) === String(n.empId)) || { name: 'לא ידוע', role: '-' };
+                    html += `<tr><td>${n.date}</td><td><strong>${emp.name}</strong></td><td>${emp.role}</td><td>${n.text}</td><td>${n.author}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+        } else if (category === 'closings') {
+            titleEl.textContent = `🔒 פירוט דוחות סגירת מתקן (${d.closings.length})`;
+            if (d.closings.length === 0) html = '<p>אין דוחות סגירה בתקופה זו.</p>';
+            else {
+                html = `<table class="detail-table"><thead><tr><th>תאריך ושעה</th><th>אחמ"ש סוגר</th><th>סטטוס</th><th>משימות שלא בוצעו</th><th>הערות</th></tr></thead><tbody>`;
+                d.closings.forEach(c => {
+                    html += `<tr><td>${c.date} ${c.time}</td><td><strong>${c.leader}</strong></td><td>${c.status}</td><td>${c.missingTasks || 'הכל בוצע'}</td><td>${c.notes || '-'}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+        }
+
+        areaEl.innerHTML = html;
+        document.getElementById('dashboardContent').style.display = 'none';
+        document.querySelector('.controls-bar').style.display = 'none';
+        document.getElementById('reportHeaderTitle').style.display = 'none';
+        document.getElementById('drilldownView').style.display = 'block';
+        window.scrollTo(0, 0);
+    }
+
+    function closeDrilldown() {
+        document.getElementById('drilldownView').style.display = 'none';
+        document.getElementById('dashboardContent').style.display = 'block';
+        document.querySelector('.controls-bar').style.display = 'flex';
+        document.getElementById('reportHeaderTitle').style.display = 'block';
+    }
 
         const insights = [];
         if (shifts.length === 0 && incidents.length === 0 && drills.length === 0 && notes.length === 0) {
