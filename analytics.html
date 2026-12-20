@@ -117,13 +117,47 @@
         }
         .insights-box h3 { margin: 0 0 10px 0; color: #854d0e; font-size: 18px; }
         .insights-list { margin: 0; padding-right: 20px; line-height: 1.7; color: #334155; }
-        .section-title {
-            font-size: 18px;
-            color: #0f172a;
-            border-bottom: 2px solid #cbd5e1;
-            padding-bottom: 6px;
-            margin: 25px 0 12px 0;
+                details.report-accordion {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            overflow: hidden;
         }
+        details.report-accordion summary {
+            padding: 14px 18px;
+            font-size: 17px;
+            font-weight: bold;
+            color: #0f172a;
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f1f5f9;
+            user-select: none;
+        }
+        details.report-accordion summary::-webkit-details-marker {
+            display: none;
+        }
+        details.report-accordion summary:hover {
+            background-color: #e2e8f0;
+        }
+        details.report-accordion summary::after {
+            content: "▼ פתח פירוט";
+            font-size: 13px;
+            color: #475569;
+            font-weight: normal;
+        }
+        details.report-accordion[open] summary::after {
+            content: "▲ סגור";
+        }
+        .accordion-body {
+            padding: 15px;
+            background: #ffffff;
+            border-top: 1px solid #cbd5e1;
+        }
+
         .detail-table {
             width: 100%;
             border-collapse: collapse;
@@ -192,14 +226,30 @@
             <ul class="insights-list" id="insightsList"></ul>
         </div>
 
-        <h4 class="section-title">🚨 פירוט אירועים חריגים ועיכובים</h4>
-        <div id="incidentsSummaryArea"></div>
+                <!-- תיבה 1: אירועים ועיכובים -->
+        <details class="report-accordion">
+            <summary id="summaryIncidentsTitle">🚨 פירוט אירועים חריגים ועיכובים</summary>
+            <div class="accordion-body" id="incidentsSummaryArea"></div>
+        </details>
 
-        <h4 class="section-title">🎯 סיכום תרגילים וחוסרי ציוד במשמרות</h4>
-        <div id="drillsAndEquipArea"></div>
+        <!-- תיבה 2: תרגילים וחוסרי ציוד -->
+        <details class="report-accordion">
+            <summary id="summaryDrillsTitle">🎯 סיכום תרגילים וחוסרי ציוד במשמרות</summary>
+            <div class="accordion-body" id="drillsAndEquipArea"></div>
+        </details>
 
-        <h4 class="section-title">⏱️ סיכום משמעת וסגירת מתקן</h4>
-        <div id="disciplineAndCloseArea"></div>
+        <!-- תיבה 3: הדרכות ורענונים -->
+        <details class="report-accordion">
+            <summary id="summaryTrainingsTitle">🎓 סיכום הדרכות ורענונים מקצועיים</summary>
+            <div class="accordion-body" id="trainingsSummaryArea"></div>
+        </details>
+
+        <!-- תיבה 4: משמעת וסגירת מתקן -->
+        <details class="report-accordion">
+            <summary id="summaryDisciplineTitle">⏱️ סיכום משמעת וסגירת מתקן</summary>
+            <div class="accordion-body" id="disciplineAndCloseArea"></div>
+        </details>
+
     </div>
             <!-- תצוגת דף פירוט ללחיצה על קוביה -->
     <div id="drilldownView" style="display: none;">
@@ -411,6 +461,23 @@
             discHtml += `</tbody></table>`;
         }
         document.getElementById('disciplineAndCloseArea').innerHTML = discHtml || '<p style="color:#64748b;">אין הערות משמעת או חריגי סגירה בתקופה זו.</p>';
+                // מילוי טבלת הדרכות בתיבה הנפתחת
+        let trainHtml = '';
+        if (trainings.length > 0) {
+            trainHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>שעות</th><th>נושא ההדרכה</th><th>מעביר ההדרכה</th><th>משתתפים</th><th>הערות</th></tr></thead><tbody>`;
+            trainings.forEach(tr => {
+                trainHtml += `<tr><td>${tr.date}</td><td style="white-space:nowrap;">${tr.hours || '-'}</td><td><strong>${tr.topic}</strong></td><td>${tr.instructor}</td><td>${tr.participants}</td><td>${tr.notes || '-'}</td></tr>`;
+            });
+            trainHtml += `</tbody></table>`;
+        }
+        document.getElementById('trainingsSummaryArea').innerHTML = trainHtml || '<p style="color:#64748b;">אין הדרכות מתועדות בתקופה זו.</p>';
+
+        // עדכון כמויות בראשי התיבות המתקפלות
+        document.getElementById('summaryIncidentsTitle').textContent = `🚨 פירוט אירועים חריגים ועיכובים (${incidents.length + delays.length})`;
+        document.getElementById('summaryDrillsTitle').textContent = `🎯 סיכום תרגילים וחוסרי ציוד במשמרות (${drills.length + missingEquipShifts.length})`;
+        document.getElementById('summaryTrainingsTitle').textContent = `🎓 סיכום הדרכות ורענונים מקצועיים (${trainings.length})`;
+        document.getElementById('summaryDisciplineTitle').textContent = `⏱️ סיכום משמעת וסגירת מתקן (${notes.length + abnormalClosings.length})`;
+
     }
 
     function openDrilldown(category) {
