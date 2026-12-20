@@ -359,7 +359,41 @@
         return d;
     }
 
-    renderTrainingsTable
+        function renderTrainingsTable() {
+        const tbody = document.getElementById('trainingsTableBody');
+        const dateFilter = document.getElementById('filterDate').value;
+        const topicFilter = document.getElementById('filterTopicSelect').value;
+
+        const filtered = allTrainings
+            .map((t, idx) => ({ ...t, _origIdx: idx }))
+            .reverse()
+            .filter(t => {
+                if (dateFilter && normalizeDate(t.date) !== dateFilter) return false;
+                if (topicFilter && t.topic !== topicFilter) return false;
+                return true;
+            });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #64748b;">לא נמצאו הדרכות מתאימות</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        filtered.forEach(t => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${t.date}</td>
+                <td style="white-space:nowrap;">${t.hours}</td>
+                <td><strong>${t.topic}</strong></td>
+                <td>${t.instructor}</td>
+                <td>${t.participants}</td>
+                <td>${t.notes || '-'}</td>
+                <td><button type="button" class="edit-row-btn" onclick="startEdit(allTrainings[${t._origIdx}])">✏️ ערוך</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
 
     function clearFilters() {
         document.getElementById('filterDate').value = '';
