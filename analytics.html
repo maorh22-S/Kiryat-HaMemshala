@@ -183,15 +183,7 @@
     <div id="loader" class="loader">🔄 מושך ומנתח נתונים מהמאגר...</div>
 
     <div id="dashboardContent" style="display: none;">
-            <!-- תצוגת דף פירוט ללחיצה על קוביה -->
-    <div id="drilldownView" style="display: none;">
-        <div class="top-bar no-print" style="background: #f8fafc; padding: 12px 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
-            <button type="button" class="back-btn" style="background-color: #1e3a8a; font-size: 15px;" onclick="closeDrilldown()">חזרה לדף מנהלים ⬅</button>
-            <button type="button" class="print-btn" onclick="window.print()">🖨️ הדפס רשימה</button>
-        </div>
-        <div class="page-title" id="drilldownTitle" style="margin-top: 15px;"></div>
-        <div id="drilldownTableArea"></div>
-    </div>
+    
 
         <div class="kpi-grid" id="kpiGrid"></div>
 
@@ -208,6 +200,15 @@
 
         <h4 class="section-title">⏱️ סיכום משמעת וסגירת מתקן</h4>
         <div id="disciplineAndCloseArea"></div>
+    </div>
+            <!-- תצוגת דף פירוט ללחיצה על קוביה -->
+    <div id="drilldownView" style="display: none;">
+        <div class="top-bar no-print" style="background: #f8fafc; padding: 12px 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <button type="button" class="back-btn" style="background-color: #1e3a8a; font-size: 15px;" onclick="closeDrilldown()">חזרה לדף מנהלים ⬅</button>
+            <button type="button" class="print-btn" onclick="window.print()">🖨️ הדפס רשימה</button>
+        </div>
+        <div class="page-title" id="drilldownTitle" style="margin-top: 15px;"></div>
+        <div id="drilldownTableArea"></div>
     </div>
 </div>
 <script>
