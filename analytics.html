@@ -270,7 +270,8 @@
         const month = document.getElementById('monthFilter').value;
         const monthLabel = month === 'ALL' ? `שנתי מלא (${year})` : `חודשי (${month}/${year})`;
         document.getElementById('reportHeaderTitle').textContent = `📊 דוח סיכום ותובנות - ${monthLabel}`;
-
+        const notes = filterByPeriod(rawData.notes, year, month);
+        const trainings = filterByPeriod(rawData.trainingReports, year, month);
         const shifts = filterByPeriod(rawData.shiftReports, year, month);
         const incidents = filterByPeriod(rawData.incidentReports, year, month);
         const delays = filterByPeriod(rawData.delayReports, year, month);
@@ -282,7 +283,7 @@
         const missingEquipShifts = shifts.filter(s => s.equipment === 'חוסר ציוד');
         const abnormalClosings = closings.filter(c => c.status && c.status.includes('⚠️'));
 
-                currentFiltered = { shifts, missingEquipShifts, incidents, delays, drills, notes, closings, employees };
+        currentFiltered = { shifts, missingEquipShifts, incidents, delays, drills, notes, closings, employees };
 
         document.getElementById('kpiGrid').innerHTML = `
             <div class="kpi-card" onclick="openDrilldown('shifts')" title="לחץ לצפייה בכל דוחות המשמרת">
@@ -313,6 +314,11 @@
                 <div class="kpi-num" style="font-size: 22px; padding-top: 4px;">${closings.length} <span style="font-size: 14px; font-weight: normal;">(${abnormalClosings.length} חריג)</span></div>
                 <div class="kpi-label">סגירות מתקן 🔍</div>
             </div>
+            <div class="kpi-card" style="border-top-color: #7c3aed;" onclick="window.location.href='trainings.html'" title="לחץ למעבר לדף הדרכות">
+                <div class="kpi-num">${trainings.length}</div>
+                <div class="kpi-label">הדרכות 🎓</div>
+            </div>
+
         `;
 
         function openDrilldown(category) {
