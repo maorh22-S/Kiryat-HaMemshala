@@ -397,8 +397,10 @@
             }
 
             if (trainings.length > 0) {
-                insights.push(`<strong>הדרכות ורענונים:</strong> בוצעו ${trainings.length} הדרכות בתקופה זו.`);
+                const needCompletion = trainings.filter(tr => tr.missingEmployees && tr.missingEmployees.trim() !== '' && tr.missingEmployees.trim() !== 'כולם עברו');
+                insights.push(`<strong>הדרכות ורענונים:</strong> בוצעו ${trainings.length} הדרכות. ${needCompletion.length > 0 ? `שים לב: ב-${needCompletion.length} הדרכות נותרו עובדים להשלמה (פירוט בתיבת ההדרכות למטה).` : '100% נוכחות והשלמה בכל ההדרכות.'}`);
             }
+
 
             if (notes.length > 0) {
                 const empCounts = {};
@@ -462,15 +464,34 @@
         }
         document.getElementById('disciplineAndCloseArea').innerHTML = discHtml || '<p style="color:#64748b;">אין הערות משמעת או חריגי סגירה בתקופה זו.</p>';
                 // מילוי טבלת הדרכות בתיבה הנפתחת
+                // מילוי תיבת הדרכות ורענונים + פירוט מי צריך להשלים איזו הדרכה
         let trainHtml = '';
         if (trainings.length > 0) {
-            trainHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>שעות</th><th>נושא ההדרכה</th><th>מעביר ההדרכה</th><th>משתתפים</th><th>הערות</th></tr></thead><tbody>`;
+            // 1. איסוף כל ההשלמות הנדרשות לתקופה זו
+            const pendingList = trainings.filter(tr => tr.missingEmployees && tr.missingEmployees.trim() !== '' && tr.missingEmployees.trim() !== 'כולם עברו');
+            
+            if (pendingList.length > 0) {
+                trainHtml += `<div style="background-color: #fef2f2; border: 1px solid #fecaca; border-right: 4px solid #dc2626; padding: 12px 15px; border-radius: 6px; margin-bottom: 15px;">`;
+                trainHtml += `<div style="font-weight: bold; color: #991b1b; margin-bottom: 6px;">⚠️ עובדים שטרם השלימו הדרכות בתקופה זו:</div><ul style="margin: 0; padding-right: 20px; color: #334155;">`;
+                pendingList.forEach(tr => {
+                    trainHtml += `<li><strong>${tr.topic}</strong> (${tr.date}): <span style="color: #b91c1c;">${tr.missingEmployees}</span></li>`;
+                });
+                trainHtml += `</ul></div>`;
+            } else {
+                trainHtml += `<div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-weight: bold;">✅ כל העובדים השלימו את כל ההדרכות בתקופה זו.</div>`;
+            }
+
+            // 2. טבלת פירוט ההדרכות המלאה
+            trainHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>שעות</th><th>נושא ההדרכה</th><th>מעביר</th><th>משתתפים</th><th>צריכים להשלים</th><th>הערות</th></tr></thead><tbody>`;
             trainings.forEach(tr => {
-                trainHtml += `<tr><td>${tr.date}</td><td style="white-space:nowrap;">${tr.hours || '-'}</td><td><strong>${tr.topic}</strong></td><td>${tr.instructor}</td><td>${tr.participants}</td><td>${tr.notes || '-'}</td></tr>`;
+                const missingText = tr.missingEmployees || '-';
+                const missingStyle = (missingText !== 'כולם עברו' && missingText !== '-') ? 'style="color:#b91c1c; font-weight:bold;"' : 'style="color:#16a34a;"';
+                trainHtml += `<tr><td>${tr.date}</td><td style="white-space:nowrap;">${tr.hours || '-'}</td><td><strong>${tr.topic}</strong></td><td>${tr.instructor}</td><td>${tr.participants}</td><td ${missingStyle}>${missingText}</td><td>${tr.notes || '-'}</td></tr>`;
             });
             trainHtml += `</tbody></table>`;
         }
         document.getElementById('trainingsSummaryArea').innerHTML = trainHtml || '<p style="color:#64748b;">אין הדרכות מתועדות בתקופה זו.</p>';
+
 
         // עדכון כמויות בראשי התיבות המתקפלות
         document.getElementById('summaryIncidentsTitle').textContent = `🚨 פירוט אירועים חריגים ועיכובים (${incidents.length + delays.length})`;
