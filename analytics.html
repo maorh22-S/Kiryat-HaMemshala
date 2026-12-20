@@ -270,7 +270,6 @@
         const month = document.getElementById('monthFilter').value;
         const monthLabel = month === 'ALL' ? `שנתי מלא (${year})` : `חודשי (${month}/${year})`;
         document.getElementById('reportHeaderTitle').textContent = `📊 דוח סיכום ותובנות - ${monthLabel}`;
-        const notes = filterByPeriod(rawData.notes, year, month);
         const trainings = filterByPeriod(rawData.trainingReports, year, month);
         const shifts = filterByPeriod(rawData.shiftReports, year, month);
         const incidents = filterByPeriod(rawData.incidentReports, year, month);
@@ -320,7 +319,103 @@
             </div>
 
         `;
+                const insights = [];
+        if (shifts.length === 0 && incidents.length === 0 && drills.length === 0 && notes.length === 0) {
+            insights.push('לא נרשמו נתונים במערכת עבור התקופה שנבחרה.');
+        } else {
+            if (missingEquipShifts.length > 0) {
+                const byShift = {};
+                missingEquipShifts.forEach(s => byShift[s.shift] = (byShift[s.shift] || 0) + 1);
+                const topShift = Object.entries(byShift).sort((a, b) => b[1] - a[1])[0];
+                insights.push(`<strong>כשירות ציוד:</strong> נרשמו ${missingEquipShifts.length} דיווחים על חוסר ציוד. הריכוז הגבוה ביותר הוא ב<strong>${topShift[0]}</strong> (${topShift[1]} מקרים).`);
+            } else if (shifts.length > 0) {
+                insights.push('<strong>כשירות ציוד:</strong> 100% תקינות ציוד בכל המשמרות שדווחו בתקופה זו.');
+            }
 
+            if (incidents.length > 0) {
+                const byType = {};
+                incidents.forEach(i => byType[i.type] = (byType[i.type] || 0) + 1);
+                const topInc = Object.entries(byType).sort((a, b) => b[1] - a[1])[0];
+                const forceCount = incidents.filter(i => i.force === 'כן').length;
+                insights.push(`<strong>אירועים חריגים:</strong> תועדו ${incidents.length} אירועים. הסוג הנפוץ ביותר: <strong>${topInc[0]}</strong> (${topInc[1]} מקרים). ${forceCount > 0 ? `בוצע שימוש בכח סביר ב-${forceCount} אירועים.` : 'לא נרשם שימוש בכח סביר.'}`);
+            }
+
+            if (drills.length > 0) {
+                const lowScores = drills.filter(d => d.score && (d.score.includes('טעון') || d.score.includes('נכשל')));
+                insights.push(`<strong>כשירות מבצעית ותרגילים:</strong> בוצעו ${drills.length} תרגילים. ${lowScores.length > 0 ? `שים לב: ${lowScores.length} תרגילים הוגדרו כטעוני שיפור / תרגול חוזר.` : 'כל התרגילים עברו בציון טוב ומעלה.'}`);
+            } else {
+                insights.push('<strong>תרגילים:</strong> טרם תועדו תרגילים בתקופה זו — מומלץ לוודא ביצוע תרגול שוטף.');
+            }
+
+            if (notes.length > 0) {
+                const empCounts = {};
+                notes.forEach(n => empCounts[n.empId] = (empCounts[n.empId] || 0) + 1);
+                const sortedEmps = Object.entries(empCounts).sort((a, b) => b[1] - a[1]);
+                const topEmpObj = employees.find(e => String(e.id) === String(sortedEmps[0][0]));
+                const topEmpName = topEmpObj ? topEmpObj.name : 'עובד לא מזוהה';
+                insights.push(`<strong>משמעת ואיחורים:</strong> נרשמו ${notes.length} הערות סה"כ. העובד עם מספר ההערות הגבוה ביותר: <strong>${topEmpName}</strong> (${sortedEmps[0][1]} הערות).`);
+            }
+
+            if (abnormalClosings.length > 0) {
+                insights.push(`<strong>סגירת מתקן:</strong> מתוך ${closings.length} סגירות מתקן, ${abnormalClosings.length} נסגרו עם הערות או משימות שלא הושלמו.`);
+            }
+        }
+        document.getElementById('insightsList').innerHTML = insights.map(txt => `<li>${txt}</li>`).join('');
+
+        let incHtml = '';
+        if (incidents.length > 0) {
+            incHtml += `<table class="detail-table"><thead><tr><th>תאריך ושעה</th><th>סוג אירוע</th><th>מיקום</th><th>תיאור</th><th>כח סביר / פצועים</th></tr></thead><tbody>`;
+            incidents.forEach(i => {
+                incHtml += `<tr><td>${i.date} ${i.time}</td><td><strong>${i.type}</strong></td><td>${i.location}</td><td>${i.description}</td><td>כח: ${i.force || 'לא'} | פצועים: ${i.injured || 'לא'}</td></tr>`;
+            });
+            incHtml += `</tbody></table>`;
+        }
+        if (delays.length > 0) {
+            incHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>שעות עיכוב</th><th>שם המעוכב</th><th>מיקום</th><th>סיבת העיכוב ותוצאה</th></tr></thead><tbody>`;
+            delays.forEach(d => {
+                incHtml += `<tr><td>${d.date}</td><td>${d.startTime} - ${d.endTime || '---'}</td><td>${d.personName}</td><td>${d.location}</td><td>${d.reason} (${d.outcome || '---'})</td></tr>`;
+            });
+            incHtml += `</tbody></table>`;
+        }
+        document.getElementById('incidentsSummaryArea').innerHTML = incHtml || '<p style="color:#64748b;">אין אירועים או עיכובים בתקופה זו.</p>';
+
+        let drillHtml = '';
+        if (drills.length > 0) {
+            drillHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>סוג תרגיל</th><th>מיקום</th><th>משתתפים</th><th>לקחים וציון</th></tr></thead><tbody>`;
+            drills.forEach(d => {
+                drillHtml += `<tr><td>${d.date}</td><td><strong>${d.type}</strong></td><td>${d.location}</td><td>${d.participants}</td><td>${d.lessons || ''} <strong>[${d.score || '---'}]</strong></td></tr>`;
+            });
+            drillHtml += `</tbody></table>`;
+        }
+        if (missingEquipShifts.length > 0) {
+            drillHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש</th><th>פירוט חוסר ציוד</th></tr></thead><tbody>`;
+            missingEquipShifts.forEach(s => {
+                drillHtml += `<tr><td>${s.date}</td><td>${s.shift}</td><td>${s.leader}</td><td style="color:#b91c1c;">${s.missingDetails || 'דווח חוסר ללא פירוט'}</td></tr>`;
+            });
+            drillHtml += `</tbody></table>`;
+        }
+        document.getElementById('drillsAndEquipArea').innerHTML = drillHtml || '<p style="color:#64748b;">אין תרגילים או חוסרי ציוד בתקופה זו.</p>';
+
+        let discHtml = '';
+        if (notes.length > 0) {
+            discHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>שם עובד</th><th>תפקיד</th><th>תוכן ההערה</th><th>נרשם ע"י</th></tr></thead><tbody>`;
+            notes.forEach(n => {
+                const emp = employees.find(e => String(e.id) === String(n.empId)) || { name: 'לא ידוע', role: '-' };
+                discHtml += `<tr><td>${n.date}</td><td><strong>${emp.name}</strong></td><td>${emp.role}</td><td>${n.text}</td><td>${n.author}</td></tr>`;
+            });
+            discHtml += `</tbody></table>`;
+        }
+        if (abnormalClosings.length > 0) {
+            discHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>אחמ"ש סוגר</th><th>סטטוס</th><th>משימות חסרות / הערות</th></tr></thead><tbody>`;
+            abnormalClosings.forEach(c => {
+                discHtml += `<tr><td>${c.date} ${c.time}</td><td>${c.leader}</td><td>${c.status}</td><td>${c.missingTasks} | ${c.notes}</td></tr>`;
+            });
+            discHtml += `</tbody></table>`;
+        }
+        document.getElementById('disciplineAndCloseArea').innerHTML = discHtml || '<p style="color:#64748b;">אין הערות משמעת או חריגי סגירה בתקופה זו.</p>';
+    }
+
+        
         function openDrilldown(category) {
         const d = currentFiltered;
         const titleEl = document.getElementById('drilldownTitle');
