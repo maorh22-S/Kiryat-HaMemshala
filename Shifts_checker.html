@@ -40,6 +40,9 @@
         .drag-handle { cursor: grab; color: #64748b; font-size: 18px; padding: 4px 6px; user-select: none; touch-action: none; display: flex; align-items: center; }
         .drag-handle:active { cursor: grabbing; color: #0b2239; }
         .dynamic-row.dragging { opacity: 0.45; background: #e2e8f0; border: 1px dashed #0b2239; }
+        .btn-toggle-interval { background: #e2e8f0; color: #0b2239; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s; }
+        .btn-toggle-interval:hover { background: #cbd5e1; }
+
 
 
 
@@ -96,7 +99,7 @@
         if (el) el.innerHTML = `סה"כ עמדות: ${stCount} &nbsp;|&nbsp; סה"כ עובדים: ${wkCount}`;
     }
 
-          function moveRow(btn, direction) {
+      function moveRow(btn, direction) {
         const row = btn.closest('.dynamic-row');
         const list = row.parentElement;
         if (direction === -1 && row.previousElementSibling) {
@@ -106,7 +109,7 @@
         }
     }
 
-    function addStationRow(name = '', start = '', end = '', priority = null, interval = 1) {
+        function addStationRow(name = '', start = '', end = '', priority = null, interval = 1) {
         const list = document.getElementById('stationsList');
         const nextNum = priority !== null ? priority : list.children.length + 1;
         
@@ -115,6 +118,7 @@
         
         const s = start !== '' ? start : currentShiftStart;
         const e = end !== '' ? end : currentShiftEnd;
+        const hasCustomInterval = interval > 1;
         
         const row = document.createElement('div');
         row.className = 'dynamic-row';
@@ -126,7 +130,8 @@
             <input type="text" class="name-input station-name" placeholder="שם העמדה" value="${name}" oninput="updateLiveCounts()">
             <div class="time-pair"><span>מ:</span><input type="time" class="station-start" value="${s}"></div>
             <div class="time-pair"><span>עד:</span><input type="time" class="station-end" value="${e}"></div>
-            <select class="interval-select station-interval" title="תדירות איוש">
+            <button type="button" class="btn-toggle-interval" onclick="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" style="display:${hasCustomInterval ? 'none' : 'inline-block'};" title="הגדר אינטרוול שונה מכל שעה">⏱ תדירות</button>
+            <select class="interval-select station-interval" title="תדירות איוש" style="display:${hasCustomInterval ? 'inline-block' : 'none'};">
                 <option value="1" ${interval == 1 ? 'selected' : ''}>כל שעה</option>
                 <option value="2" ${interval == 2 ? 'selected' : ''}>כל שעתיים</option>
                 <option value="3" ${interval == 3 ? 'selected' : ''}>כל 3 שעות</option>
@@ -136,6 +141,7 @@
         list.appendChild(row);
         updateLiveCounts();
     }
+
 
 
     function addWorkerRow(name = '', start = '', end = '') {
