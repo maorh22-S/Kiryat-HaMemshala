@@ -10,6 +10,7 @@
         .time-pair { display: inline-flex; align-items: center; gap: 5px; }
         h1, h2 { margin-top: 0; color: #0b2239; }
         .section-title { font-weight: bold; margin: 20px 0 8px; font-size: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; color: #0b2239; }
+        .interval-select { padding: 8px 6px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-family: inherit; background: #ffffff; color: #0b2239; font-weight: 600; cursor: pointer; }
         .hint { font-size: 13px; color: #64748b; margin-bottom: 10px; }
         input[type="text"], input[type="time"], input[type="number"] { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-family: inherit; }
         input[type="time"] { width: 115px; text-align: center; }
@@ -91,7 +92,8 @@
         if (el) el.innerHTML = `סה"כ עמדות: ${stCount} &nbsp;|&nbsp; סה"כ עובדים: ${wkCount}`;
     }
 
-        function addStationRow(name = '', start = '', end = '', priority = null) {
+        function addStationRow(name = '', start = '', end = '', priority = null, interval = 1) {
+
         const list = document.getElementById('stationsList');
         const nextNum = priority !== null ? priority : list.children.length + 1;
         
@@ -110,6 +112,13 @@
             <input type="text" class="name-input station-name" placeholder="שם העמדה" value="${name}" oninput="updateLiveCounts()">
             <div class="time-pair"><span>מ:</span><input type="time" class="station-start" value="${s}"></div>
             <div class="time-pair"><span>עד:</span><input type="time" class="station-end" value="${e}"></div>
+
+                <select class="interval-select station-interval" title="תדירות איוש">
+                <option value="1" ${interval == 1 ? 'selected' : ''}>כל שעה</option>
+                <option value="2" ${interval == 2 ? 'selected' : ''}>כל שעתיים</option>
+                <option value="3" ${interval == 3 ? 'selected' : ''}>כל 3 שעות</option>
+            </select>
+
             <button type="button" class="btn-remove" onclick="this.parentElement.remove(); updateLiveCounts();">✕</button>`;
 
         // תמיכה בגרירה במחשב (Mouse Drag & Drop)
@@ -272,8 +281,12 @@
             priority: parseInt(r.querySelector('.station-priority').value) || (i + 1),
             name: r.querySelector('.station-name').value.trim(),
             start: toMins(r.querySelector('.station-start').value),
-            end: toMins(r.querySelector('.station-end').value)
+            end: toMins(r.querySelector('.station-end').value),
+            start: toMins(r.querySelector('.station-start').value),
+            end: toMins(r.querySelector('.station-end').value),
+            interval: parseInt(r.querySelector('.station-interval').value) || 1
         })).filter(s => s.name);
+
 
         const workers = Array.from(document.querySelectorAll('#workersList .dynamic-row')).map((r, idx) => {
             const name = r.querySelector('.worker-name').value.trim();
@@ -298,6 +311,13 @@
         for (let t = firstRoundHour; t < shiftEnd; t += 60) sortedPts.push(t);
         sortedPts.push(shiftEnd);
 
+                const isStationActiveAt = (st, sStart, sEnd) => {
+            if (st.start > sStart || st.end < sEnd) return false;
+            if (st.interval <= 1) return true;
+            const hoursSinceStart = Math.floor((sStart - st.start) / 60);
+            return hoursSinceStart % st.interval === 0;
+        };
+
         let html = '<table><thead><tr><th><div class="th-content">שעות ' + getStationIcon('שעות') + '</div></th>' + 
                    stations.map(s => `<th><div class="th-content">${s.name} ${getStationIcon(s.name)}</div></th>`).join('') + 
                    '</tr></thead><tbody>';
@@ -307,7 +327,7 @@
             html += `<tr><td class="time-col">${toTime(sStart)} – ${toTime(sEnd)}</td>`;
             
             // מריצים לפי סדר העמודות משמאל לימין כדי לשמור על תנועה רציפה
-            const openStOrdered = stations.filter(s => s.start <= sStart && s.end >= sEnd);
+            const openStOrdered = stations.filter(s => isStationActiveAt(s, sStart, sEnd));
             const availW = workers.filter(w => w.start <= sStart && w.end >= sEnd);
             const assign = findBestAssignment(openStOrdered, availW, stations.length);
             
@@ -326,7 +346,8 @@
             });
 
             stations.forEach(st => {
-                if (st.start > sStart || st.end < sEnd) {
+                if (!isStationActiveAt(st, sStart, sEnd)) {
+
                     html += '<td class="closed-cell"></td>';
                 } else {
                     const ch = assignMap.get(st.domIndex);
