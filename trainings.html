@@ -220,7 +220,7 @@
         </div>
 
         <div class="actions-row">
-            <button type="submit" id="submitBtn" class="submit-btn">📤 שמור ותעד הדרכה בגיליון</button>
+            <button type="submit" id="submitBtn" class="submit-btn">📤 שמור ותעד הדרכה </button>
         </div>
     </form>
 
@@ -255,7 +255,7 @@
                     </tr>
                 </thead>
                 <tbody id="trainingsTableBody">
-                    <tr><td colspan="7" style="text-align: center;">🔄 טוען נתונים מהגיליון...</td></tr>
+                    <tr><td colspan="7" style="text-align: center;">🔄 טוען נתונים ...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -359,37 +359,7 @@
         return d;
     }
 
-    function renderTrainingsTable() {
-        const tbody = document.getElementById('trainingsTableBody');
-        const dateFilter = document.getElementById('filterDate').value;
-        const topicFilter = document.getElementById('filterTopicSelect').value;
-
-        const filtered = [...allTrainings].reverse().filter(t => {
-            if (dateFilter && normalizeDate(t.date) !== dateFilter) return false;
-            if (topicFilter && t.topic !== topicFilter) return false;
-            return true;
-        });
-
-        if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #64748b;">לא נמצאו הדרכות מתאימות</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = '';
-        filtered.forEach(t => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${t.date}</td>
-                <td style="white-space:nowrap;">${t.hours}</td>
-                <td><strong>${t.topic}</strong></td>
-                <td>${t.instructor}</td>
-                <td>${t.participants}</td>
-                <td>${t.notes || '-'}</td>
-                <td><button type="button" class="edit-row-btn" onclick='startEdit(${JSON.stringify(t).replace(/'/g, "&#39;")})'>✏️ ערוך</button></td>
-            `;
-            tbody.appendChild(tr);
-        });
-    }
+    renderTrainingsTable
 
     function clearFilters() {
         document.getElementById('filterDate').value = '';
@@ -434,7 +404,7 @@
         selectedNames.clear();
         renderEmployeeGrid();
         document.getElementById('editBanner').style.display = 'none';
-        document.getElementById('submitBtn').textContent = '📤 שמור ותעד הדרכה בגיליון';
+        document.getElementById('submitBtn').textContent = '📤 שמור ותעד הדרכה ';
         document.getElementById('submitBtn').style.backgroundColor = '#7c3aed';
     }
 
@@ -448,7 +418,7 @@
 
         const btn = document.getElementById('submitBtn');
         btn.disabled = true;
-        btn.textContent = "⏳ שומר נתונים בגיליון...";
+        btn.textContent = "⏳ שומר נתונים ...";
 
         const rowNum = document.getElementById('editRowNumber').value;
         const hoursStr = `${document.getElementById('trainStartTime').value} - ${document.getElementById('trainEndTime').value}`;
@@ -479,7 +449,7 @@
         .catch(err => {
             alert("❌ שגיאה בשמירה: " + err);
             btn.disabled = false;
-            btn.textContent = "📤 שמור ותעד הדרכה בגיליון";
+            btn.textContent = "📤 שמור ותעד הדרכה ";
         });
     });
 </script>
