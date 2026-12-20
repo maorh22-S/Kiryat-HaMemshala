@@ -474,7 +474,7 @@
                 trainHtml += `<div style="background-color: #fef2f2; border: 1px solid #fecaca; border-right: 4px solid #dc2626; padding: 12px 15px; border-radius: 6px; margin-bottom: 15px;">`;
                 trainHtml += `<div style="font-weight: bold; color: #991b1b; margin-bottom: 6px;">⚠️ עובדים שטרם השלימו הדרכות בתקופה זו:</div><ul style="margin: 0; padding-right: 20px; color: #334155;">`;
                 pendingList.forEach(tr => {
-                    trainHtml += `<li><strong>${tr.topic}</strong> (${tr.date}): <span style="color: #b91c1c;">${tr.missingEmployees}</span></li>`;
+                    trainHtml += `<li>(${tr.date}): <span style="color: #b91c1c; font-weight: bold;">${tr.missingEmployees}</span></li>`;
                 });
                 trainHtml += `</ul></div>`;
             } else {
