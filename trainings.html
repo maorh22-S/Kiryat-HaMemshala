@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ניהול הדרכות ונוכחות - מערך הביטחון</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 900px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .back-btn {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .back-btn:hover { background-color: #475569; }
+        .page-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            color: #5b21b6;
+            background-color: #ede9fe;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd6fe;
+        }
+        .edit-banner {
+            display: none;
+            background-color: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-weight: bold;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .row { display: flex; gap: 15px; margin-bottom: 18px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 150px; margin-bottom: 18px; }
+        .row .form-group { margin-bottom: 0; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 15px; }
+        input[type="text"], input[type="date"], input[type="time"], select, textarea {
+            width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px; box-sizing: border-box; font-family: inherit;
+        }
+        /* תיבת בחירת עובדים */
+        .emp-selector-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #f8fafc;
+            padding: 12px;
+        }
+        .emp-tools {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .emp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 8px;
+            max-height: 210px;
+            overflow-y: auto;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        .emp-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            background: #f8fafc;
+            user-select: none;
+        }
+        .emp-chip.checked {
+            background-color: #ede9fe;
+            border-color: #8b5cf6;
+            color: #4c1d95;
+            font-weight: bold;
+        }
+        .actions-row { display: flex; gap: 12px; margin-top: 15px; }
+        .submit-btn {
+            flex: 2; background-color: #7c3aed; color: white; border: none; padding: 14px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer;
+        }
+        .submit-btn:hover { background-color: #6d28d9; }
+        .submit-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        .history-section {
+            margin-top: 40px;
+            padding-top: 25px;
+            border-top: 2px solid #cbd5e1;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { border: 1px solid #cbd5e1; padding: 9px; text-align: right; vertical-align: top; }
+        th { background-color: #f1f5f9; }
+        .edit-row-btn {
+            background-color: #0284c7;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .edit-row-btn:hover { background-color: #0369a1; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-bar">
+        <div style="display: flex; gap: 8px;">
+            <a href="analytics.html" class="back-btn" style="background-color: #1e3a8a;">חזרה לדף מנהלים ⬅</a>
+            <a href="index.html" class="back-btn">תפריט ראשי</a>
+        </div>
+        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+    </div>
+
+    <div class="page-title">🎓 ניהול הדרכות ורישום נוכחות</div>
+
+    <div id="editBanner" class="edit-banner">
+        <span id="editBannerText">✏️ מצב עריכת הדרכה קיימת</span>
+        <button type="button" onclick="cancelEdit()" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer; font-weight:bold;">ביטול עריכה</button>
+    </div>
+
+    <form id="trainingForm">
+        <input type="hidden" id="editRowNumber" value="">
+
+        <div class="row">
+            <div class="form-group">
+                <label for="trainDate">תאריך ההדרכה:</label>
+                <input type="date" id="trainDate" required>
+            </div>
+            <div class="form-group">
+                <label for="trainStartTime">שעת התחלה:</label>
+                <input type="time" id="trainStartTime" required>
+            </div>
+            <div class="form-group">
+                <label for="trainEndTime">שעת סיום:</label>
+                <input type="time" id="trainEndTime" required>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="trainTopic">נושא ההדרכה (מתוך הרשימה או הקלדה חופשית):</label>
+                <input type="text" id="trainTopic" list="topicsDatalist" placeholder="בחר מרשימת ההדרכות או הקלד נושא..." required>
+                <datalist id="topicsDatalist"></datalist>
+            </div>
+            <div class="form-group">
+                <label for="trainInstructor">מעביר ההדרכה:</label>
+                <input type="text" id="trainInstructor" placeholder="שם מלא ותפקיד..." required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>בחירת משתתפים נוכחים מרשימת העובדים (<span id="selectedCount">0</span> נבחרו):</label>
+            <div class="emp-selector-box">
+                <div class="emp-tools">
+                    <input type="text" id="empSearch" placeholder="🔍 חפש עובד לפי שם..." onkeyup="filterEmpList()" style="max-width: 240px; padding: 7px;">
+                    <button type="button" onclick="toggleAllVisibleEmps(true)" style="padding: 7px 12px; border-radius: 5px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">סמן הכל</button>
+                    <button type="button" onclick="toggleAllVisibleEmps(false)" style="padding: 7px 12px; border-radius: 5px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">נקה בחירה</button>
+                </div>
+                <div class="emp-grid" id="empGrid">🔄 טוען רשימת עובדים...</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="trainNotes">הערות / דגשים מההדרכה:</label>
+            <textarea id="trainNotes" rows="2" placeholder="הערות סיכום, ממצאים או השלמות נדרשות..."></textarea>
+        </div>
+
+        <div class="actions-row">
+            <button type="submit" id="submitBtn" class="submit-btn">📤 שמור ותעד הדרכה בגיליון</button>
+        </div>
+    </form>
+
+    <!-- אזור צפייה, סינון ועדכון הדרכות קיימות -->
+    <div class="history-section">
+        <h3 style="margin-top: 0; color: #0f172a;">📋 הדרכות שבוצעו (צפייה, סינון ועדכון)</h3>
+        <div class="filter-bar">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 13px;">סינון לפי תאריך:</label>
+                <input type="date" id="filterDate" onchange="renderTrainingsTable()">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 13px;">סינון לפי נושא הדרכה:</label>
+                <select id="filterTopicSelect" onchange="renderTrainingsTable()">
+                    <option value="">כל ההדרכות</option>
+                </select>
+            </div>
+            <button type="button" onclick="clearFilters()" style="align-self: flex-end; padding: 10px 14px; border: 1px solid #cbd5e1; background: white; border-radius: 6px; cursor: pointer; font-weight: bold;">נקה סינון</button>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>תאריך</th>
+                        <th>שעות</th>
+                        <th>נושא ההדרכה</th>
+                        <th>מעביר</th>
+                        <th>משתתפים</th>
+                        <th>הערות</th>
+                        <th>פעולה</th>
+                    </tr>
+                </thead>
+                <tbody id="trainingsTableBody">
+                    <tr><td colspan="7" style="text-align: center;">🔄 טוען נתונים מהגיליון...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+    let allEmployees = [];
+    let allTrainings = [];
+    let selectedNames = new Set();
+
+    const now = new Date();
+    document.getElementById('trainDate').valueAsDate = now;
+    document.getElementById('trainStartTime').value = now.toTimeString().slice(0, 5);
+
+    window.addEventListener('DOMContentLoaded', loadInitialData);
+
+    function loadInitialData() {
+        fetch(GOOGLE_SCRIPT_URL)
+            .then(res => res.json())
+            .then(data => {
+                allEmployees = data.employees || [];
+                allTrainings = data.trainingReports || [];
+                const topics = data.trainingTopics || [];
+
+                populateTopics(topics);
+                renderEmployeeGrid();
+                renderTrainingsTable();
+            })
+            .catch(() => {
+                document.getElementById('empGrid').textContent = "❌ שגיאה בטעינת העובדים";
+            });
+    }
+
+    function populateTopics(topics) {
+        const datalist = document.getElementById('topicsDatalist');
+        const filterSelect = document.getElementById('filterTopicSelect');
+
+        // איחוד נושאים מעמודה H + נושאים שכבר הוזנו בעבר
+        const uniqueTopics = [...new Set([...topics, ...allTrainings.map(t => t.topic).filter(Boolean)])];
+
+        datalist.innerHTML = '';
+        filterSelect.innerHTML = '<option value="">כל ההדרכות</option>';
+
+        uniqueTopics.forEach(t => {
+            const opt1 = document.createElement('option');
+            opt1.value = t;
+            datalist.appendChild(opt1);
+
+            const opt2 = document.createElement('option');
+            opt2.value = t;
+            opt2.textContent = t;
+            filterSelect.appendChild(opt2);
+        });
+    }
+
+    function renderEmployeeGrid() {
+        const grid = document.getElementById('empGrid');
+        const search = document.getElementById('empSearch').value.trim();
+        grid.innerHTML = '';
+
+        const filtered = allEmployees.filter(e => e.name && e.name.includes(search));
+        filtered.forEach(emp => {
+            const isChecked = selectedNames.has(emp.name);
+            const label = document.createElement('label');
+            label.className = 'emp-chip' + (isChecked ? ' checked' : '');
+            label.innerHTML = `
+                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleEmp('${emp.name.replace(/'/g, "\\'")}', this.checked)">
+                <span>${emp.name}</span>
+            `;
+            grid.appendChild(label);
+        });
+        document.getElementById('selectedCount').textContent = selectedNames.size;
+    }
+
+    function filterEmpList() {
+        renderEmployeeGrid();
+    }
+
+    function toggleEmp(name, checked) {
+        if (checked) selectedNames.add(name);
+        else selectedNames.delete(name);
+        renderEmployeeGrid();
+    }
+
+    function toggleAllVisibleEmps(selectAll) {
+        const search = document.getElementById('empSearch').value.trim();
+        allEmployees.filter(e => e.name && e.name.includes(search)).forEach(emp => {
+            if (selectAll) selectedNames.add(emp.name);
+            else selectedNames.delete(emp.name);
+        });
+        renderEmployeeGrid();
+    }
+
+    function normalizeDate(d) {
+        if (!d) return '';
+        if (d.includes('/')) {
+            const p = d.split('/');
+            if (p.length === 3) return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+        }
+        return d;
+    }
+
+    function renderTrainingsTable() {
+        const tbody = document.getElementById('trainingsTableBody');
+        const dateFilter = document.getElementById('filterDate').value;
+        const topicFilter = document.getElementById('filterTopicSelect').value;
+
+        const filtered = [...allTrainings].reverse().filter(t => {
+            if (dateFilter && normalizeDate(t.date) !== dateFilter) return false;
+            if (topicFilter && t.topic !== topicFilter) return false;
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #64748b;">לא נמצאו הדרכות מתאימות</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        filtered.forEach(t => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${t.date}</td>
+                <td style="white-space:nowrap;">${t.hours}</td>
+                <td><strong>${t.topic}</strong></td>
+                <td>${t.instructor}</td>
+                <td>${t.participants}</td>
+                <td>${t.notes || '-'}</td>
+                <td><button type="button" class="edit-row-btn" onclick='startEdit(${JSON.stringify(t).replace(/'/g, "&#39;")})'>✏️ ערוך</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function clearFilters() {
+        document.getElementById('filterDate').value = '';
+        document.getElementById('filterTopicSelect').value = '';
+        renderTrainingsTable();
+    }
+
+    // טעינת הדרכה קיימת לטופס לצורך עדכון
+    function startEdit(item) {
+        document.getElementById('editRowNumber').value = item.rowNumber;
+        document.getElementById('trainDate').value = normalizeDate(item.date);
+
+        if (item.hours && item.hours.includes('-')) {
+            const parts = item.hours.split('-');
+            document.getElementById('trainStartTime').value = parts[0].trim();
+            document.getElementById('trainEndTime').value = parts[1].trim();
+        }
+
+        document.getElementById('trainTopic').value = item.topic;
+        document.getElementById('trainInstructor').value = item.instructor;
+        document.getElementById('trainNotes').value = item.notes || '';
+
+        selectedNames.clear();
+        if (item.participants) {
+            item.participants.split(',').forEach(n => {
+                if (n.trim()) selectedNames.add(n.trim());
+            });
+        }
+        renderEmployeeGrid();
+
+        document.getElementById('editBannerText').textContent = `✏️ עורך הדרכה: ${item.topic} (${item.date})`;
+        document.getElementById('editBanner').style.display = 'flex';
+        document.getElementById('submitBtn').textContent = '💾 שמור עדכונים להדרכה';
+        document.getElementById('submitBtn').style.backgroundColor = '#d97706';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+        document.getElementById('editRowNumber').value = '';
+        document.getElementById('trainingForm').reset();
+        document.getElementById('trainDate').valueAsDate = new Date();
+        selectedNames.clear();
+        renderEmployeeGrid();
+        document.getElementById('editBanner').style.display = 'none';
+        document.getElementById('submitBtn').textContent = '📤 שמור ותעד הדרכה בגיליון';
+        document.getElementById('submitBtn').style.backgroundColor = '#7c3aed';
+    }
+
+    document.getElementById('trainingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (selectedNames.size === 0) {
+            alert("נא לבחור לפחות משתתף אחד מרשימת העובדים.");
+            return;
+        }
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ שומר נתונים בגיליון...";
+
+        const rowNum = document.getElementById('editRowNumber').value;
+        const hoursStr = `${document.getElementById('trainStartTime').value} - ${document.getElementById('trainEndTime').value}`;
+
+        const formData = {
+            action: "trainingReport",
+            rowNumber: rowNum || null,
+            date: document.getElementById('trainDate').value,
+            hours: hoursStr,
+            topic: document.getElementById('trainTopic').value.trim(),
+            instructor: document.getElementById('trainInstructor').value.trim(),
+            participants: Array.from(selectedNames).join(', '),
+            notes: document.getElementById('trainNotes').value.trim()
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert(rowNum ? "✅ פרטי ההדרכה עודכנו בהצלחה!" : "✅ ההדרכה החדשה נשמרה בהצלחה!");
+            cancelEdit();
+            btn.disabled = false;
+            setTimeout(loadInitialData, 1000);
+        })
+        .catch(err => {
+            alert("❌ שגיאה בשמירה: " + err);
+            btn.disabled = false;
+            btn.textContent = "📤 שמור ותעד הדרכה בגיליון";
+        });
+    });
+</script>
+</body>
+</html>
