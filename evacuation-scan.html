@@ -163,3 +163,247 @@
     </style>
 </head>
 <body>
+<div class="container">
+    <div class="top-bar no-print">
+        <a href="index.html" class="back-btn">חזרה לתפריט הראשי ⬅</a>
+        <span>קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+    </div>
+
+    <div class="page-title">🏃‍♂️ סריקת קומה בעת פינוי</div>
+
+    <div class="row">
+        <div class="form-group">
+            <label for="evacDate">תאריך:</label>
+            <input type="date" id="evacDate" required>
+        </div>
+        <div class="form-group">
+            <label for="evacTime">שעה:</label>
+            <input type="time" id="evacTime" required>
+        </div>
+        <div class="form-group">
+            <label for="evacScanner">שם הסורק / מאבטח:</label>
+            <input type="text" id="evacScanner" placeholder="הכנס שם מלא..." required>
+        </div>
+    </div>
+
+    <div class="location-box">
+        <div class="row" style="margin-bottom: 0;">
+            <div class="form-group">
+                <label for="buildingSelect">1. בחר בניין:</label>
+                <select id="buildingSelect" onchange="onBuildingChange()">
+                    <option value="">🔄 טוען בניינים מהגיליון...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="floorSelect">2. בחר קומה:</label>
+                <select id="floorSelect" onchange="onFloorChange()" disabled>
+                    <option value="">-- בחר קודם בניין --</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="tasksSection" style="display: none;">
+        <div class="progress-wrapper">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="progress-text" id="progressText">0 מתוך 0 נקודות נסרקו (0%)</div>
+        </div>
+
+        <ul class="checklist" id="taskList"></ul>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label for="evacNotes">הערות סריקה / ממצאים בקומה (אדם שנשאר, דלת נעולה וכו'):</label>
+            <textarea id="evacNotes" rows="3" placeholder="פרט ממצאים חריגים או הערות מהסריקה..."></textarea>
+        </div>
+
+        <button type="button" id="finishBtn" class="submit-btn no-print" onclick="finishEvacuationScan()">✅ אשר סריקת קומה ותעד בגיליון</button>
+    </div>
+</div>
+<script>
+    const GOOGLE_SCRIPT_URL = "https://google.com";
+    let allEvacData = [];
+
+    const now = new Date();
+    document.getElementById('evacDate').valueAsDate = now;
+    document.getElementById('evacTime').value = now.toTimeString().slice(0, 5);
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const cached = localStorage.getItem('evacTasksCache');
+        if (cached) {
+            allEvacData = JSON.parse(cached);
+            populateBuildings();
+        }
+
+        fetch(GOOGLE_SCRIPT_URL + "?type=evacuation")
+            .then(res => res.json())
+            .then(data => {
+                const tasks = data.evacTasks || [];
+                if (JSON.stringify(tasks) !== cached) {
+                    localStorage.setItem('evacTasksCache', JSON.stringify(tasks));
+                    allEvacData = tasks;
+                    populateBuildings();
+                }
+            })
+            .catch(() => {
+                if (!cached) {
+                    document.getElementById('buildingSelect').innerHTML = '<option value="">שגיאה בטעינת הנתונים</option>';
+                }
+            });
+    });
+
+    function populateBuildings() {
+        const bSelect = document.getElementById('buildingSelect');
+        const uniqueBuildings = [...new Set(allEvacData.map(item => item.building))];
+
+        bSelect.innerHTML = '<option value="">-- בחר בניין --</option>';
+        uniqueBuildings.forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b;
+            opt.textContent = b;
+            bSelect.appendChild(opt);
+        });
+    }
+
+    function onBuildingChange() {
+        const selectedBuilding = document.getElementById('buildingSelect').value;
+        const fSelect = document.getElementById('floorSelect');
+        document.getElementById('tasksSection').style.display = 'none';
+
+        if (!selectedBuilding) {
+            fSelect.innerHTML = '<option value="">-- בחר קודם בניין --</option>';
+            fSelect.disabled = true;
+            return;
+        }
+
+        const floorsForBuilding = [...new Set(
+            allEvacData.filter(item => item.building === selectedBuilding).map(item => item.floor)
+        )];
+
+        fSelect.innerHTML = '<option value="">-- בחר קומה (1-26) --</option>';
+        floorsForBuilding.forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f;
+            opt.textContent = isNaN(f) ? f : `קומה ${f}`;
+            fSelect.appendChild(opt);
+        });
+        fSelect.disabled = false;
+    }
+
+    function onFloorChange() {
+        const selectedBuilding = document.getElementById('buildingSelect').value;
+        const selectedFloor = document.getElementById('floorSelect').value;
+        const section = document.getElementById('tasksSection');
+        const list = document.getElementById('taskList');
+
+        if (!selectedBuilding || !selectedFloor) {
+            section.style.display = 'none';
+            return;
+        }
+
+        const tasks = allEvacData.filter(item => item.building === selectedBuilding && item.floor === selectedFloor);
+        list.innerHTML = '';
+
+        tasks.forEach(t => {
+            const li = document.createElement('li');
+            li.className = 'checklist-item';
+            li.onclick = function(e) { toggleTask(this, e); };
+            li.innerHTML = `
+                <input type="checkbox" onclick="event.stopPropagation(); toggleTask(this.parentElement, event)">
+                <span>${t.task}</span>
+            `;
+            list.appendChild(li);
+        });
+
+        section.style.display = 'block';
+        updateProgress();
+    }
+
+    function toggleTask(liElement, e) {
+        const checkbox = liElement.querySelector('input[type="checkbox"]');
+        if (e && e.target !== checkbox) {
+            checkbox.checked = !checkbox.checked;
+        }
+        liElement.classList.toggle('completed', checkbox.checked);
+        updateProgress();
+    }
+
+    function updateProgress() {
+        const allCheckboxes = document.querySelectorAll('#taskList input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#taskList input[type="checkbox"]:checked').length;
+        const total = allCheckboxes.length;
+        const percent = total === 0 ? 0 : Math.round((checkedCount / total) * 100);
+
+        document.getElementById('progressBar').style.width = percent + '%';
+        document.getElementById('progressText').textContent = `${checkedCount} מתוך ${total} נקודות נסרקו (${percent}%)`;
+    }
+
+    function finishEvacuationScan() {
+        const date = document.getElementById('evacDate').value;
+        const time = document.getElementById('evacTime').value;
+        const scanner = document.getElementById('evacScanner').value.trim();
+        const building = document.getElementById('buildingSelect').value;
+        const floor = document.getElementById('floorSelect').value;
+        const notes = document.getElementById('evacNotes').value.trim();
+
+        if (!date || !time || !scanner || !building || !floor) {
+            alert("נא למלא תאריך, שעה, שם סורק, בניין וקומה.");
+            return;
+        }
+
+        const items = document.querySelectorAll('#taskList .checklist-item');
+        const uncompleted = [];
+        items.forEach(item => {
+            const cb = item.querySelector('input[type="checkbox"]');
+            if (!cb.checked) {
+                uncompleted.push(item.querySelector('span').textContent.trim());
+            }
+        });
+
+        if (uncompleted.length > 0) {
+            const proceed = confirm(`⚠️ שים לב: ${uncompleted.length} נקודות בקומה לא סומנו כנסרקו. לשלוח דיווח חלקי בכל זאת?`);
+            if (!proceed) return;
+        }
+
+        const statusText = uncompleted.length === 0
+            ? `✅ הקומה פונתה ונסרקה במלואה (${items.length}/${items.length})`
+            : `⚠️ סריקה חלקית (${items.length - uncompleted.length}/${items.length}) - חסר: ${uncompleted.join(", ")}`;
+
+        const btn = document.getElementById('finishBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ מתעד בגיליון...";
+
+        const formData = {
+            action: "evacuationScan",
+            date: date,
+            time: time,
+            scanner: scanner,
+            building: building,
+            floor: floor,
+            status: statusText,
+            notes: notes || "ללא ממצאים חריגים"
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert(`✅ סריקת ${building} - קומה ${floor} תועדה בהצלחה בגיליון!`);
+            btn.disabled = false;
+            btn.textContent = "✅ אשר סריקת קומה ותעד בגיליון";
+            document.getElementById('floorSelect').value = '';
+            document.getElementById('evacNotes').value = '';
+            document.getElementById('tasksSection').style.display = 'none';
+        })
+        .catch(error => {
+            alert("❌ אירעה שגיאה בשליחה: " + error);
+            btn.disabled = false;
+            btn.textContent = "✅ אשר סריקת קומה ותעד בגיליון";
+        });
+    }
+</script>
+
+</body>
+</html>
