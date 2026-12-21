@@ -76,14 +76,15 @@
         </div>
 
 
-    <div class="section-title">עמדות שמירה, סדר עדיפות ושעות פעילות</div>
-    <div class="hint">טיפ: המספר מימין קובע את <b>סדר העדיפות לאיוש</b> (1 = הכי חשוב),  סדר העמודות בטבלה מאורגן לפי הסדר של השורות.</div>
-    <div id="stationsList" class="dynamic-list"></div>
-    <button type="button" class="btn-add" onclick="addStationRow()">+ הוסף עמדה</button>
+     <div class="section-title">עמדות שמירה, סדר עדיפות ושעות פעילות:</div>
+     <div class="hint">טיפ: המספר מימין קובע את <b>סדר העדיפות לאיוש</b> (1 = הכי חשוב), סדר העמדות בטבלה מאורגן לפי הסדר של השורות.</div>
+     <div id="stationsList" class="dynamic-list"></div>
+     <button type="button" class="btn-add" onclick="addStationRow()">+ הוסף עמדה</button>
 
-    <div class="section-title">רשימת עובדים</div>
-    <div id="workersList" class="dynamic-list"></div>
-    <button type="button" class="btn-add" onclick="addWorkerRow()">+ הוסף עובד</button>
+     <div class="section-title">רשימת עובדים:</div>
+     <div id="workersList" class="dynamic-list"></div>
+     <button type="button" class="btn-add" onclick="addWorkerRow()">+ הוסף עובד</button>
+
 
     <div id="liveCounts" class="live-counts">סה"כ עמדות: 0 &nbsp;|&nbsp; סה"כ עובדים: 0</div>
 
@@ -96,8 +97,69 @@
     <div id="summaryContainer" class="summary"></div>
     <button type="button" class="btn-download" onclick="downloadTableImage()">הורד טבלה כתמונה</button>
     <button type="button" id="editTableBtn" class="btn-edit" onclick="toggleTableEdit()">ערוך שמות בטבלה</button>
+    <button type="button" id="sendToReportBtn" style="width: 100%; background-color: #2563eb; color: white; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 10px;" onclick="sendWorkersToShiftReport()">📤 שלח רשימת שמות לדוח משמרת</button>
+
 
 </div>
+    // הגדרת תאריך היום כברירת מחדל
+    if (document.getElementById('shiftDate')) {
+        document.getElementById('shiftDate').valueAsDate = new Date();
+    }
+
+    function sendWorkersToShiftReport() {
+        const scriptUrl = "https://google.com";
+        const dateVal = document.getElementById('shiftDate') ? document.getElementById('shiftDate').value : new Date().toISOString().slice(0, 10);
+        const shiftFull = document.getElementById('shiftSelect') ? document.getElementById('shiftSelect').value : "משמרת בוקר";
+        // המרת "משמרת בוקר" ל-"בוקר" כדי להתאים לעמודה B בלשונית דוח משמרת
+        const shiftShort = shiftFull.replace("משמרת ", "").trim();
+
+        // איסוף שמות העובדים (קודם כל מהטבלה אם נערכו שמות, ואם לא - מרשימת העובדים)
+        let names = [];
+        const tableHeaders = document.querySelectorAll('#tableContainer th');
+        if (tableHeaders.length > 1) {
+            tableHeaders.forEach((th, idx) => {
+                if (idx > 0 && th.textContent.trim()) {
+                    names.push(th.textContent.trim());
+                }
+            });
+        }
+        if (names.length === 0) {
+            names = Array.from(document.querySelectorAll('.worker-name'))
+                .map(el => el.value.trim())
+                .filter(Boolean);
+        }
+
+        if (names.length === 0) {
+            alert("לא נמצאו שמות עובדים לשליחה.");
+            return;
+        }
+
+        const btn = document.getElementById('sendToReportBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ שולח לדוח משמרת...";
+
+        fetch(scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: "syncShiftAttendance",
+                date: dateVal,
+                shift: shiftShort,
+                attendees: names.join(", ")
+            })
+        })
+        .then(() => {
+            alert(`✅ רשימת השמות (${names.join(", ")}) נשלחה ללשונית "דוח משמרת"  ${dateVal} - ${shiftShort}!`);
+            btn.disabled = false;
+            btn.textContent = "📤 שלח רשימת שמות לדוח משמרת";
+        })
+        .catch(err => {
+            alert("❌ שגיאה בשליחה: " + err.message);
+            btn.disabled = false;
+            btn.textContent = "📤 שלח רשימת שמות לדוח משמרת ";
+        });
+    }
 
 <script>
     function updateLiveCounts() {
