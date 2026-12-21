@@ -54,35 +54,51 @@
 <body>
 
 <div class="card">
-    <h1>שיבוץ עובדים לעמדות</h1>
-    <div class="shift-times">
-            <div class="time-group">
-                    <div id="dynamic-shift-title" style="text-align: center; font-size: 22px; font-weight: bold; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #bae6fd; background-color: #e0f2fe; color: #0369a1;">
-                משמרת בוקר
-            </div>
-        
-            <div class="form-group" style="margin-bottom: 15px;">
-                <label for="shiftSelect">בחר משמרת:</label>
-                <select id="shiftSelect" onchange="updateShiftTitle(); applyShiftPreset();">
-                    <option value="משמרת בוקר">משמרת בוקר</option>
-                    <option value="משמרת צהריים">משמרת צהריים</option>
-                    <option value="משמרת לילה">משמרת לילה</option>
-                </select>
-            </div>
+        <h1>שיבוץ עובדים לעמדות</h1>
 
-            <div class="time-group"><label>שעת התחלת משמרת:</label><input type="time" id="shiftStart" value="06:30"></div>
-            <div class="time-group"><label>שעת סיום משמרת:</label><input type="time" id="shiftEnd" value="15:00"></div>
+    <div id="dynamic-shift-title" style="text-align: center; font-size: 22px; font-weight: bold; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #bae6fd; background-color: #e0f2fe; color: #0369a1; width: 100%; box-sizing: border-box;">
+        משמרת בוקר
+    </div>
+
+    <!-- שורה אחת מסודרת לתאריך, בחירת משמרת ושעות המשמרת -->
+    <div class="shift-times" style="display: flex; flex-direction: row; align-items: flex-end; gap: 15px; flex-wrap: wrap; width: 100%; margin-bottom: 20px;">
+        <div class="time-group">
+            <label for="shiftDate">תאריך משמרת:</label>
+            <input type="date" id="shiftDate" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px;">
         </div>
+        <div class="time-group">
+            <label for="shiftSelect">בחר משמרת:</label>
+            <select id="shiftSelect" onchange="updateShiftTitle(); applyShiftPreset();" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px;">
+                <option value="משמרת בוקר">משמרת בוקר</option>
+                <option value="משמרת צהריים">משמרת צהריים</option>
+                <option value="משמרת לילה">משמרת לילה</option>
+            </select>
+        </div>
+        <div class="time-group">
+            <label>שעת התחלת משמרת:</label>
+            <input type="time" id="shiftStart" value="06:30">
+        </div>
+        <div class="time-group">
+            <label>שעת סיום משמרת:</label>
+            <input type="time" id="shiftEnd" value="15:00">
+        </div>
+    </div>
 
+    <!-- אזור עמדות -->
+    <div style="display: block; width: 100%; clear: both;">
+        <div class="section-title">עמדות שמירה, סדר עדיפות ושעות פעילות:</div>
+        <div class="hint">טיפ: המספר מימין קובע את <b>סדר העדיפות לאיוש</b> (1 = הכי חשוב), סדר העמדות בטבלה מאורגן לפי הסדר של השורות.</div>
+        <div id="stationsList" class="dynamic-list"></div>
+        <button type="button" class="btn-add" style="display: inline-block; width: auto; height: auto; margin-top: 8px;" onclick="addStationRow()">+ הוסף עמדה</button>
+    </div>
 
-     <div class="section-title">עמדות שמירה, סדר עדיפות ושעות פעילות:</div>
-     <div class="hint">טיפ: המספר מימין קובע את <b>סדר העדיפות לאיוש</b> (1 = הכי חשוב), סדר העמדות בטבלה מאורגן לפי הסדר של השורות.</div>
-     <div id="stationsList" class="dynamic-list"></div>
-     <button type="button" class="btn-add" onclick="addStationRow()">+ הוסף עמדה</button>
+    <!-- אזור עובדים -->
+    <div style="display: block; width: 100%; clear: both; margin-top: 20px;">
+        <div class="section-title">רשימת עובדים:</div>
+        <div id="workersList" class="dynamic-list"></div>
+        <button type="button" class="btn-add" style="display: inline-block; width: auto; height: auto; margin-top: 8px;" onclick="addWorkerRow()">+ הוסף עובד</button>
+    </div>
 
-     <div class="section-title">רשימת עובדים:</div>
-     <div id="workersList" class="dynamic-list"></div>
-     <button type="button" class="btn-add" onclick="addWorkerRow()">+ הוסף עובד</button>
 
 
     <div id="liveCounts" class="live-counts">סה"כ עמדות: 0 &nbsp;|&nbsp; סה"כ עובדים: 0</div>
