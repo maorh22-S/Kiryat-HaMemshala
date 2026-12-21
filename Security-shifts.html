@@ -172,31 +172,42 @@
     applyShiftPreset();
 });
 
+window.addEventListener('DOMContentLoaded', () => {
+    updateShiftTitle();
+    applyShiftPreset();
+});
+
+function updateShiftTitle() {
+    const select = document.getElementById('shiftSelect');
+    const titleDiv = document.getElementById('dynamic-shift-title');
+    if (!select || !titleDiv) return;
+    titleDiv.textContent = select.value;
+
+    if (select.value === "משמרת בוקר") {
+        titleDiv.style.backgroundColor = "#e0f2fe";
+        titleDiv.style.color = "#0369a1";
+        titleDiv.style.borderColor = "#bae6fd";
+    } else if (select.value === "משמרת צהריים") {
+        titleDiv.style.backgroundColor = "#fef3c7";
+        titleDiv.style.color = "#b45309";
+        titleDiv.style.borderColor = "#fde68a";
+    } else if (select.value === "משמרת לילה") {
+        titleDiv.style.backgroundColor = "#1e293b";
+        titleDiv.style.color = "#f8fafc";
+        titleDiv.style.borderColor = "#0f172a";
+    }
+}
+
 function applyShiftPreset() {
     const shift = document.getElementById('shiftSelect').value;
 
-    // ניקוי הרשימות הקיימות לפי ה-ID המדויק אצלך
     document.getElementById('stationsList').innerHTML = '';
     document.getElementById('workersList').innerHTML = '';
 
-    if (shift === 'בוקר') {
+    if (shift === 'משמרת בוקר') {
         document.getElementById('shiftStart').value = '06:30';
         document.getElementById('shiftEnd').value = '15:00';
-        // ... שאר שורות הבוקר ...
-    } else if (shift === 'צהריים') {
-        document.getElementById('shiftStart').value = '15:00';
-        document.getElementById('shiftEnd').value = '23:00';
-        // ... שאר שורות הצהריים ...
-    } else if (shift === 'לילה') {
-        document.getElementById('shiftStart').value = '23:00';
-        document.getElementById('shiftEnd').value = '07:00';
-        // ... שאר שורות הלילה ...
-    }
-    updateLiveCounts();
-}
 
-
-    if (shift === 'בוקר') {
         addStationRow("לובי", "06:30", "15:00", 1);
         ["מנוחה", "סיור א", "חניון", "מנוחה", "צס א", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
         addStationRow("ספקים", "11:00", "12:00", 2);
@@ -207,7 +218,10 @@ function applyShiftPreset() {
         addWorkerRow("מאבטח 4", "06:30", "15:00");
         addWorkerRow("מאבטח 5", "07:30", "19:30");
 
-    } else if (shift === 'צהריים') {
+    } else if (shift === 'משמרת צהריים') {
+        document.getElementById('shiftStart').value = '15:00';
+        document.getElementById('shiftEnd').value = '23:00';
+
         addStationRow("לובי", "15:00", "23:00", 1);
         ["סיור א", "חניון", "מנוחה"].forEach((st, i) => addStationRow(st, "15:00", "23:00", i + 1));
 
@@ -215,14 +229,21 @@ function applyShiftPreset() {
         addWorkerRow("מאבטח 2", "15:00", "23:00");
         addWorkerRow("מאבטח 3", "15:00", "23:00");
 
-    } else if (shift === 'לילה') {
+    } else if (shift === 'משמרת לילה') {
+        document.getElementById('shiftStart').value = '23:00';
+        document.getElementById('shiftEnd').value = '07:00';
+
         addStationRow("לובי", "23:00", "07:00", 1);
         addStationRow("סיור א", "23:00", "07:00", 1);
 
         addWorkerRow("מאבטח 1", "23:00", "07:00");
         addWorkerRow("מאבטח 2", "23:00", "07:00");
     }
+    updateLiveCounts();
 }
+
+
+
 
     const toMins = t => { const [h, m] = (t || '00:00').split(':').map(Number); return h * 60 + m; };
     const toTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
