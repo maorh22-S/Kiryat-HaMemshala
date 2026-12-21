@@ -601,6 +601,56 @@ function applyShiftPreset() {
     if (document.getElementById('shiftDate')) {
         document.getElementById('shiftDate').valueAsDate = new Date();
     }
+        function fetchEmployeesFromSheet() {
+        const scriptUrl = "https://google.com";
+        const dateVal = document.getElementById('shiftDate').value;
+        const shiftVal = document.getElementById('shiftSelect').value;
+
+        if (!dateVal) {
+            alert("נא לבחור תאריך משמרת לפני משיכת העובדים.");
+            return;
+        }
+
+        const btn = document.getElementById('loadEmpsBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ מושך שיבוץ...";
+
+        const url = `${scriptUrl}?type=shiftRoster&date=${encodeURIComponent(dateVal)}&shift=${encodeURIComponent(shiftVal)}`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                const workers = data.workers || [];
+                if (workers.length === 0) {
+                    alert(`לא נמצאו עובדים משובצים בלשונית "רשימת עובדים" עבור ${dateVal} (${shiftVal}).`);
+                    btn.textContent = "📥 משוך שמות עובדים";
+                    return;
+                }
+
+                // ניקוי רשימת העובדים הקיימת ומילויה בשמות שנמשכו מהסידור השבועי
+                const workersList = document.getElementById('workersList');
+                workersList.innerHTML = '';
+
+                const defaultStart = document.getElementById('shiftStart').value || "06:30";
+                const defaultEnd = document.getElementById('shiftEnd').value || "15:00";
+
+                workers.forEach(w => {
+                    addWorkerRow(w, defaultStart, defaultEnd);
+                });
+
+                if (typeof updateLiveCounts === 'function') updateLiveCounts();
+                btn.textContent = `✅ נמשכו ${workers.length} עובדים`;
+                btn.style.backgroundColor = "#fde047";
+            })
+            .catch(err => {
+                alert("❌ שגיאה במשיכת עובדים: " + err.message);
+                btn.textContent = "📥 משוך שמות עובדים";
+            })
+            .finally(() => {
+                btn.disabled = false;
+            });
+    }
+
 
     function sendWorkersToShiftReport() {
         const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
@@ -608,12 +658,12 @@ function applyShiftPreset() {
         const shiftFull = document.getElementById('shiftSelect') ? document.getElementById('shiftSelect').value : "משמרת בוקר";
 
         // איסוף שמות העובדים (קודם כל מהטבלה אם נערכו שמות, ואם לא - מרשימת העובדים)
-        let names = [];
-        const tableHeaders = document.querySelectorAll('#tableContainer th');
-        if (tableHeaders.length > 1) {
-            tableHeaders.forEach((th, idx) => {
-                if (idx > 0 && th.textContent.trim()) {
-                    names.push(th.textContent.trim());
+        const tableRows = document.querySelectorAll('#tableContainer tbody tr');
+        if (tableRows.length > 0) {
+            tableRows.forEach(tr => {
+                const firstCell = tr.querySelector('td');
+                if (firstCell && firstCell.textContent.trim()) {
+                    names.push(firstCell.textContent.trim());
                 }
             });
         }
