@@ -19,7 +19,7 @@
         .dynamic-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
         .dynamic-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
         .name-input { flex: 1; min-width: 150px; max-width: 240px; }
-        .btn-add { background: #0b2239; color: white; border: none; padding: 9px 16px; font-size: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-add { display: block; width: fit-content; height: auto; margin-top: 8px; background: #0b2239; color: white; border: none; padding: 9px 16px; font-size: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
         .btn-add:hover { background: #163a5f; }
         .btn-remove { background: #fee2e2; color: #dc2626; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-right: auto; }
         .btn-submit { background: #0b2239; color: white; border: none; padding: 14px; font-size: 16px; border-radius: 8px; cursor: pointer; margin-top: 25px; width: 100%; font-weight: bold; transition: 0.2s; }
@@ -56,7 +56,6 @@
 <div class="card">
     <h1>שיבוץ עובדים לעמדות</h1>
     <div class="shift-times">
-                <div class="shift-times">
             <div class="time-group">
                     <div id="dynamic-shift-title" style="text-align: center; font-size: 22px; font-weight: bold; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #bae6fd; background-color: #e0f2fe; color: #0369a1;">
                 משמרת בוקר
@@ -101,65 +100,7 @@
 
 
 </div>
-    // הגדרת תאריך היום כברירת מחדל
-    if (document.getElementById('shiftDate')) {
-        document.getElementById('shiftDate').valueAsDate = new Date();
-    }
-
-    function sendWorkersToShiftReport() {
-        const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
-        const dateVal = document.getElementById('shiftDate') ? document.getElementById('shiftDate').value : new Date().toISOString().slice(0, 10);
-        const shiftFull = document.getElementById('shiftSelect') ? document.getElementById('shiftSelect').value : "משמרת בוקר";
-        // המרת "משמרת בוקר" ל-"בוקר" כדי להתאים לעמודה B בלשונית דוח משמרת
-        const shiftShort = shiftFull.replace("משמרת ", "").trim();
-
-        // איסוף שמות העובדים (קודם כל מהטבלה אם נערכו שמות, ואם לא - מרשימת העובדים)
-        let names = [];
-        const tableHeaders = document.querySelectorAll('#tableContainer th');
-        if (tableHeaders.length > 1) {
-            tableHeaders.forEach((th, idx) => {
-                if (idx > 0 && th.textContent.trim()) {
-                    names.push(th.textContent.trim());
-                }
-            });
-        }
-        if (names.length === 0) {
-            names = Array.from(document.querySelectorAll('.worker-name'))
-                .map(el => el.value.trim())
-                .filter(Boolean);
-        }
-
-        if (names.length === 0) {
-            alert("לא נמצאו שמות עובדים לשליחה.");
-            return;
-        }
-
-        const btn = document.getElementById('sendToReportBtn');
-        btn.disabled = true;
-        btn.textContent = "⏳ שולח לדוח משמרת...";
-
-        fetch(scriptUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                action: "syncShiftAttendance",
-                date: dateVal,
-                shift: shiftShort,
-                attendees: names.join(", ")
-            })
-        })
-        .then(() => {
-            alert(`✅ רשימת השמות (${names.join(", ")}) נשלחה ללשונית "דוח משמרת"  ${dateVal} - ${shiftShort}!`);
-            btn.disabled = false;
-            btn.textContent = "📤 שלח רשימת שמות לדוח משמרת";
-        })
-        .catch(err => {
-            alert("❌ שגיאה בשליחה: " + err.message);
-            btn.disabled = false;
-            btn.textContent = "📤 שלח רשימת שמות לדוח משמרת ";
-        });
-    }
+    
 
 <script>
     function updateLiveCounts() {
@@ -640,6 +581,64 @@ function applyShiftPreset() {
             '<strong>סיכום עמדות בפועל לכל עובד (לא כולל מנוחה):</strong><br>' + summaryItems.join(' &nbsp;|&nbsp; ');
     }
 
+    // הגדרת תאריך היום כברירת מחדל
+    if (document.getElementById('shiftDate')) {
+        document.getElementById('shiftDate').valueAsDate = new Date();
+    }
+
+    function sendWorkersToShiftReport() {
+        const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+        const dateVal = document.getElementById('shiftDate') ? document.getElementById('shiftDate').value : new Date().toISOString().slice(0, 10);
+        const shiftFull = document.getElementById('shiftSelect') ? document.getElementById('shiftSelect').value : "משמרת בוקר";
+
+        // איסוף שמות העובדים (קודם כל מהטבלה אם נערכו שמות, ואם לא - מרשימת העובדים)
+        let names = [];
+        const tableHeaders = document.querySelectorAll('#tableContainer th');
+        if (tableHeaders.length > 1) {
+            tableHeaders.forEach((th, idx) => {
+                if (idx > 0 && th.textContent.trim()) {
+                    names.push(th.textContent.trim());
+                }
+            });
+        }
+        if (names.length === 0) {
+            names = Array.from(document.querySelectorAll('.worker-name'))
+                .map(el => el.value.trim())
+                .filter(Boolean);
+        }
+
+        if (names.length === 0) {
+            alert("לא נמצאו שמות עובדים לשליחה.");
+            return;
+        }
+
+        const btn = document.getElementById('sendToReportBtn');
+        btn.disabled = true;
+        btn.textContent = "⏳ שולח לדוח משמרת...";
+
+        fetch(scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: "syncShiftAttendance",
+                date: dateVal,
+                shift: shiftFull,
+                attendees: names.join(", ")
+            })
+        })
+        .then(() => {
+            alert(`✅ רשימת השמות (${names.join(", ")}) נשלחה ללשונית "דוח משמרת" עבור ${dateVal} - ${shiftFull}!`);
+            btn.disabled = false;
+            btn.textContent = "📤 שלח רשימת שמות לדוח משמרת";
+        })
+        .catch(err => {
+            alert("❌ שגיאה בשליחה: " + err.message);
+            btn.disabled = false;
+            btn.textContent = "📤 שלח רשימת שמות לדוח משמרת";
+        });
+    }
 </script>
 </body>
 </html>
+
