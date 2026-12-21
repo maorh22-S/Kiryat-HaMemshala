@@ -58,13 +58,19 @@
     <div class="shift-times">
                 <div class="shift-times">
             <div class="time-group">
-                <label>בחר משמרת:</label>
-                <select id="shiftSelect" onchange="applyShiftPreset()">
-                    <option value="בוקר">משמרת בוקר</option>
-                    <option value="צהריים">משמרת צהריים</option>
-                    <option value="לילה">משמרת לילה</option>
+                    <div id="dynamic-shift-title" style="text-align: center; font-size: 22px; font-weight: bold; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #bae6fd; background-color: #e0f2fe; color: #0369a1;">
+                משמרת בוקר
+            </div>
+        
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label for="shiftSelect">בחר משמרת:</label>
+                <select id="shiftSelect" onchange="updateShiftTitle(); applyShiftPreset();">
+                    <option value="משמרת בוקר">משמרת בוקר</option>
+                    <option value="משמרת צהריים">משמרת צהריים</option>
+                    <option value="משמרת לילה">משמרת לילה</option>
                 </select>
             </div>
+
             <div class="time-group"><label>שעת התחלת משמרת:</label><input type="time" id="shiftStart" value="06:30"></div>
             <div class="time-group"><label>שעת סיום משמרת:</label><input type="time" id="shiftEnd" value="15:00"></div>
         </div>
