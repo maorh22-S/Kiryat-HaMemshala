@@ -56,6 +56,19 @@
 <div class="card">
     <h1>שיבוץ עובדים לעמדות</h1>
     <div class="shift-times">
+                <div class="shift-times">
+            <div class="time-group">
+                <label>בחר משמרת:</label>
+                <select id="shiftSelect" onchange="applyShiftPreset()">
+                    <option value="בוקר">משמרת בוקר</option>
+                    <option value="צהריים">משמרת צהריים</option>
+                    <option value="לילה">משמרת לילה</option>
+                </select>
+            </div>
+            <div class="time-group"><label>שעת התחלת משמרת:</label><input type="time" id="shiftStart" value="06:30"></div>
+            <div class="time-group"><label>שעת סיום משמרת:</label><input type="time" id="shiftEnd" value="15:00"></div>
+        </div>
+
         <div class="time-group"><label>שעת התחלת משמרת:</label><input type="time" id="shiftStart" value="06:30"></div>
         <div class="time-group"><label>שעת סיום משמרת:</label><input type="time" id="shiftEnd" value="15:00"></div>
     </div>
@@ -152,16 +165,62 @@
 
 
 
-    window.addEventListener('DOMContentLoaded', () => {
-        addStationRow("לובי", "06:30", "15:00",1);
-        ["מנוחה", "צוס א'","מנוחה", "חניון", "סייר א'", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
-        addStationRow("ספקים", "11:00", "12:00",2);
+   window.addEventListener('DOMContentLoaded', () => {
+    applyShiftPreset();
+});
+
+function applyShiftPreset() {
+    const shift = document.getElementById('shiftSelect').value;
+
+    // ניקוי הרשימות הקיימות לפי ה-ID המדויק אצלך
+    document.getElementById('stationsList').innerHTML = '';
+    document.getElementById('workersList').innerHTML = '';
+
+    if (shift === 'בוקר') {
+        document.getElementById('shiftStart').value = '06:30';
+        document.getElementById('shiftEnd').value = '15:00';
+        // ... שאר שורות הבוקר ...
+    } else if (shift === 'צהריים') {
+        document.getElementById('shiftStart').value = '15:00';
+        document.getElementById('shiftEnd').value = '23:00';
+        // ... שאר שורות הצהריים ...
+    } else if (shift === 'לילה') {
+        document.getElementById('shiftStart').value = '23:00';
+        document.getElementById('shiftEnd').value = '07:00';
+        // ... שאר שורות הלילה ...
+    }
+    updateLiveCounts();
+}
+
+
+    if (shift === 'בוקר') {
+        addStationRow("לובי", "06:30", "15:00", 1);
+        ["מנוחה", "סיור א", "חניון", "מנוחה", "צס א", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
+        addStationRow("ספקים", "11:00", "12:00", 2);
+
         addWorkerRow("מאבטח 1", "05:30", "15:00");
         addWorkerRow("מאבטח 2", "05:30", "15:00");
         addWorkerRow("מאבטח 3", "06:30", "15:00");
         addWorkerRow("מאבטח 4", "06:30", "15:00");
         addWorkerRow("מאבטח 5", "07:30", "19:30");
-    });
+
+    } else if (shift === 'צהריים') {
+        addStationRow("לובי", "15:00", "23:00", 1);
+        ["סיור א", "חניון", "מנוחה"].forEach((st, i) => addStationRow(st, "15:00", "23:00", i + 1));
+
+        addWorkerRow("מאבטח 1", "15:00", "23:00");
+        addWorkerRow("מאבטח 2", "15:00", "23:00");
+        addWorkerRow("מאבטח 3", "15:00", "23:00");
+
+    } else if (shift === 'לילה') {
+        addStationRow("לובי", "23:00", "07:00", 1);
+        addStationRow("סיור א", "23:00", "07:00", 1);
+
+        addWorkerRow("מאבטח 1", "23:00", "07:00");
+        addWorkerRow("מאבטח 2", "23:00", "07:00");
+    }
+}
+
     const toMins = t => { const [h, m] = (t || '00:00').split(':').map(Number); return h * 60 + m; };
     const toTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const isRest = name => name.trim() === 'מנוחה';
