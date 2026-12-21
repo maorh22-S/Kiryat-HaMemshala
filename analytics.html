@@ -338,31 +338,31 @@
         document.getElementById('kpiGrid').innerHTML = `
             <div class="kpi-card" onclick="openDrilldown('shifts')" title="לחץ לצפייה בכל דוחות המשמרת">
                 <div class="kpi-num">${shifts.length}</div>
-                <div class="kpi-label">דוחות משמרת 🔍</div>
+                <div class="kpi-label">דוחות משמרת </div>
             </div>
             <div class="kpi-card ${missingEquipShifts.length > 0 ? 'warn' : 'good'}" onclick="openDrilldown('equip')" title="לחץ לצפייה בדיווחי חוסר ציוד">
                 <div class="kpi-num">${missingEquipShifts.length}</div>
-                <div class="kpi-label">דיווחי חוסר ציוד 🔍</div>
+                <div class="kpi-label">דיווחי חוסר ציוד </div>
             </div>
             <div class="kpi-card ${incidents.length > 0 ? 'alert' : 'good'}" onclick="openDrilldown('incidents')" title="לחץ לצפייה בכל האירועים">
                 <div class="kpi-num">${incidents.length}</div>
-                <div class="kpi-label">אירועים חריגים 🔍</div>
+                <div class="kpi-label">אירועים חריגים </div>
             </div>
             <div class="kpi-card ${delays.length > 0 ? 'warn' : 'good'}" onclick="openDrilldown('delays')" title="לחץ לצפייה בכל העיכובים">
                 <div class="kpi-num">${delays.length}</div>
-                <div class="kpi-label">עיכובי חשודים 🔍</div>
+                <div class="kpi-label">עיכובי חשודים </div>
             </div>
             <div class="kpi-card good" onclick="openDrilldown('drills')" title="לחץ לצפייה בכל התרגילים">
                 <div class="kpi-num">${drills.length}</div>
-                <div class="kpi-label">תרגילים שבוצעו 🔍</div>
+                <div class="kpi-label">תרגילים שבוצעו </div>
             </div>
             <div class="kpi-card ${notes.length > 3 ? 'alert' : ''}" onclick="openDrilldown('notes')" title="לחץ לצפייה בהערות משמעת">
                 <div class="kpi-num">${notes.length}</div>
-                <div class="kpi-label">הערות משמעת 🔍</div>
+                <div class="kpi-label">הערות משמעת </div>
             </div>
             <div class="kpi-card ${abnormalClosings.length > 0 ? 'warn' : 'good'}" onclick="openDrilldown('closings')" title="לחץ לצפייה בדוחות סגירה">
                 <div class="kpi-num" style="font-size: 22px; padding-top: 4px;">${closings.length} <span style="font-size: 14px; font-weight: normal;">(${abnormalClosings.length} חריג)</span></div>
-                <div class="kpi-label">סגירות מתקן 🔍</div>
+                <div class="kpi-label">סגירות מתקן </div>
             </div>
             <div class="kpi-card" style="border-top-color: #7c3aed;" onclick="window.location.href='trainings.html'" title="לחץ למעבר לדף הדרכות">
                 <div class="kpi-num">${trainings.length}</div>
