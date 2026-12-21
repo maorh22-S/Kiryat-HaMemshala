@@ -82,6 +82,11 @@
             <label>שעת סיום משמרת:</label>
             <input type="time" id="shiftEnd" value="15:00">
         </div>
+                <div class="time-group">
+            <label>שעת סיום משמרת:</label>
+            <input type="time" id="shiftEnd" value="15:00">
+        </div>
+
     </div>
 
     <!-- אזור עמדות -->
@@ -602,7 +607,7 @@ function applyShiftPreset() {
         document.getElementById('shiftDate').valueAsDate = new Date();
     }
         function fetchEmployeesFromSheet() {
-        const scriptUrl = "https://google.com";
+        const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
         const dateVal = document.getElementById('shiftDate').value;
         const shiftVal = document.getElementById('shiftSelect').value;
 
