@@ -606,13 +606,13 @@ function applyShiftPreset() {
     if (document.getElementById('shiftDate')) {
         document.getElementById('shiftDate').valueAsDate = new Date();
     }
-        function fetchEmployeesFromSheet() {
-        const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+   function fetchEmployeesFromSheet() {
+        const scriptUrl = "https://google.com";
         const dateVal = document.getElementById('shiftDate').value;
         const shiftVal = document.getElementById('shiftSelect').value;
 
         if (!dateVal) {
-            alert("נא לבחור תאריך משמרת לפני משיכת העובדים.");
+            alert("⚠️ נא לבחור תאריך משמרת לפני משיכת העובדים.");
             return;
         }
 
@@ -623,16 +623,31 @@ function applyShiftPreset() {
         const url = `${scriptUrl}?type=shiftRoster&date=${encodeURIComponent(dateVal)}&shift=${encodeURIComponent(shiftVal)}`;
 
         fetch(url)
-            .then(res => res.json())
+            .then(async res => {
+                const rawText = await res.text();
+                try {
+                    return JSON.parse(rawText);
+                } catch (e) {
+                    throw new Error("השרת החזיר תגובה לא תקינה (לא JSON): " + rawText.slice(0, 200));
+                }
+            })
             .then(data => {
-                const workers = data.workers || [];
-                if (workers.length === 0) {
-                    alert(`לא נמצאו עובדים משובצים בלשונית "רשימת עובדים" עבור ${dateVal} (${shiftVal}).`);
+                if (data.error) {
+                    alert("❌ שגיאה מהגיליון:\n" + data.error);
                     btn.textContent = "📥 משוך שמות עובדים";
                     return;
                 }
 
-                // ניקוי רשימת העובדים הקיימת ומילויה בשמות שנמשכו מהסידור השבועי
+                const workers = data.workers || [];
+                if (workers.length === 0) {
+                    const dbg = data.debug ? JSON.stringify(data.debug, null, 2) : "אין מידע";
+                    alert(`⚠️ נמצא חיבור לגיליון, אך רשימת העובדים ריקה (0 עובדים).\n\nפרטי בדיקה:\n${dbg}`);
+                    btn.textContent = "📥 משוך שמות עובדים";
+                    return;
+                }
+
+                alert(`✅ הצלחה! נמשכו ${workers.length} עובדים:\n${workers.join("\n")}`);
+
                 const workersList = document.getElementById('workersList');
                 workersList.innerHTML = '';
 
@@ -648,13 +663,14 @@ function applyShiftPreset() {
                 btn.style.backgroundColor = "#fde047";
             })
             .catch(err => {
-                alert("❌ שגיאה במשיכת עובדים: " + err.message);
+                alert("❌ תקלה בתקשורת עם השרת:\n" + err.message);
                 btn.textContent = "📥 משוך שמות עובדים";
             })
             .finally(() => {
                 btn.disabled = false;
             });
     }
+
 
 
     function sendWorkersToShiftReport() {
