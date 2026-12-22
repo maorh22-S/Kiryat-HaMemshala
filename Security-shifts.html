@@ -645,9 +645,6 @@ function applyShiftPreset() {
                     btn.textContent = "📥 משוך שמות עובדים";
                     return;
                 }
-
-            
-
                 const workersList = document.getElementById('workersList');
                 workersList.innerHTML = '';
 
@@ -681,14 +678,6 @@ function applyShiftPreset() {
         let names = Array.from(document.querySelectorAll('.worker-name'))
             .map(el => el.value.trim())
             .filter(val => val && !val.includes(':'));
-
-            });
-        }
-        if (names.length === 0) {
-            names = Array.from(document.querySelectorAll('.worker-name'))
-                .map(el => el.value.trim())
-                .filter(Boolean);
-        }
 
         if (names.length === 0) {
             alert("לא נמצאו שמות עובדים לשליחה.");
