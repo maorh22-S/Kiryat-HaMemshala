@@ -507,10 +507,11 @@
         sendToSheet(btn, "שמור / הפק דוח משמרת", openCurrentReport);
     });
         // משיכה אוטומטית של רשימת הנוכחים מעמודה J לפי תאריך ומשמרת
+        // משיכה אוטומטית של רשימת הנוכחים מעמודה J לפי תאריך ומשמרת
     function loadShiftAttendees() {
-        const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
-        const dateInput = document.querySelector('input[type="date"]');
-        const shiftSelect = document.querySelector('select');
+        const scriptUrl = "https://google.com";
+        const dateInput = document.getElementById('shiftDate') || document.querySelector('input[type="date"]');
+        const shiftSelect = document.getElementById('shiftSelect') || document.querySelector('select');
 
         if (!dateInput || !shiftSelect) return;
 
@@ -549,6 +550,26 @@
                 badge.textContent = "שגיאה";
             });
     }
+
+    // הפעלה ברגע ששדה התאריך מתמלא או משתנה
+    window.addEventListener('DOMContentLoaded', () => {
+        const dateInput = document.getElementById('shiftDate') || document.querySelector('input[type="date"]');
+        const shiftSelect = document.getElementById('shiftSelect') || document.querySelector('select');
+
+        if (dateInput) dateInput.addEventListener('change', loadShiftAttendees);
+        if (shiftSelect) shiftSelect.addEventListener('change', loadShiftAttendees);
+
+        // המתנה עד שהדוח הראשי ימלא את תאריך המשמרת
+        let attempts = 0;
+        const waitInterval = setInterval(() => {
+            attempts++;
+            if ((dateInput && dateInput.value) || attempts > 15) {
+                clearInterval(waitInterval);
+                loadShiftAttendees();
+            }
+        }, 400);
+    });
+
 
     // האזנה לשינוי תאריך או משמרת וטעינה ראשונית
     window.addEventListener('DOMContentLoaded', () => {
