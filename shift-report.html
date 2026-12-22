@@ -493,6 +493,59 @@
         const btn = document.getElementById('submitBtn');
         sendToSheet(btn, "שמור / הפק דוח משמרת", openCurrentReport);
     });
+        // משיכה אוטומטית של רשימת הנוכחים מעמודה J לפי תאריך ומשמרת
+    function loadShiftAttendees() {
+        const scriptUrl = "https://google.com";
+        const dateInput = document.querySelector('input[type="date"]');
+        const shiftSelect = document.querySelector('select');
+
+        if (!dateInput || !shiftSelect) return;
+
+        const dateVal = dateInput.value;
+        const shiftVal = shiftSelect.value;
+        const listArea = document.getElementById('attendeesListArea');
+        const badge = document.getElementById('attendeesCountBadge');
+
+        if (!dateVal) {
+            listArea.textContent = "נא לבחור תאריך משמרת כדי להציג נוכחים.";
+            badge.textContent = "0 עובדים";
+            return;
+        }
+
+        badge.textContent = "בודק...";
+        const url = `${scriptUrl}?type=shiftAttendees&date=${encodeURIComponent(dateVal)}&shift=${encodeURIComponent(shiftVal)}`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                const raw = (data.attendees || "").trim();
+                document.getElementById('shiftAttendeesHidden').value = raw;
+
+                if (!raw) {
+                    listArea.innerHTML = `<span style="color:#64748b;">טרם נשלחה רשימת נוכחים מסידור העבודה עבור <strong>${dateVal} (${shiftVal})</strong>.</span>`;
+                    badge.textContent = "0 עובדים";
+                    return;
+                }
+
+                const names = raw.split(',').map(n => n.trim()).filter(Boolean);
+                badge.textContent = `${names.length} עובדים`;
+                listArea.innerHTML = `<ol style="margin: 0; padding-right: 20px;">${names.map(n => `<li><strong>${n}</strong></li>`).join('')}</ol>`;
+            })
+            .catch(() => {
+                listArea.textContent = "❌ שגיאה בטעינת רשימת הנוכחים.";
+                badge.textContent = "שגיאה";
+            });
+    }
+
+    // האזנה לשינוי תאריך או משמרת וטעינה ראשונית
+    window.addEventListener('DOMContentLoaded', () => {
+        const dateInput = document.querySelector('input[type="date"]');
+        const shiftSelect = document.querySelector('select');
+        if (dateInput) dateInput.addEventListener('change', loadShiftAttendees);
+        if (shiftSelect) shiftSelect.addEventListener('change', loadShiftAttendees);
+        setTimeout(loadShiftAttendees, 300);
+    });
+
 </script>
 
 </body>
