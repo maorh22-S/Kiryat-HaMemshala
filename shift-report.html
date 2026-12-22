@@ -507,11 +507,29 @@
         sendToSheet(btn, "שמור / הפק דוח משמרת", openCurrentReport);
     });
         // משיכה אוטומטית של רשימת הנוכחים מעמודה J לפי תאריך ומשמרת
-        // משיכה אוטומטית של רשימת הנוכחים מעמודה J לפי תאריך ומשמרת
+       function renderAttendeesList(rawStr, dateVal, shiftVal) {
+        const listArea = document.getElementById('attendeesListArea');
+        const badge = document.getElementById('attendeesCountBadge');
+        const hiddenInput = document.getElementById('shiftAttendeesHidden');
+        const clean = (rawStr || "").trim();
+
+        if (hiddenInput) hiddenInput.value = clean;
+
+        if (!clean) {
+            listArea.innerHTML = `<span style="color:#64748b;">טרם נשלחה רשימת נוכחים מסידור העבודה עבור <strong>${dateVal} (${shiftVal})</strong>.</span>`;
+            badge.textContent = "0 עובדים";
+            return;
+        }
+
+        const names = clean.split(',').map(n => n.trim()).filter(Boolean);
+        badge.textContent = `${names.length} עובדים`;
+        listArea.innerHTML = `<ol style="margin: 0; padding-right: 20px;">${names.map(n => `<li><strong>${n}</strong></li>`).join('')}</ol>`;
+    }
+
     function loadShiftAttendees() {
-        const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
-        const dateInput = document.getElementById('shiftDate') || document.querySelector('input[type="date"]');
-        const shiftSelect = document.getElementById('shiftSelect') || document.querySelector('select');
+        const scriptUrl = "https://google.com";
+        const dateInput = document.querySelector('input[type="date"]');
+        const shiftSelect = document.querySelector('select');
 
         if (!dateInput || !shiftSelect) return;
 
@@ -527,39 +545,39 @@
         }
 
         badge.textContent = "בודק...";
-        const url = `${scriptUrl}?type=shiftAttendees&date=${encodeURIComponent(dateVal)}&shift=${encodeURIComponent(shiftVal)}`;
 
-        fetch(url)
+        // מושך את כל הנתונים ומשווה תאריך ומשמרת (תומך גם בפורמט YYYY-MM-DD וגם DD/MM/YYYY)
+        fetch(scriptUrl)
             .then(res => res.json())
             .then(data => {
-                const raw = (data.attendees || "").trim();
-                document.getElementById('shiftAttendeesHidden').value = raw;
+                const reports = data.shiftReports || [];
+                const match = reports.find(r => {
+                    const rDate = String(r.date || '').trim();
+                    const rShift = String(r.shift || '').trim();
+                    // התאמת תאריך גמישה (2026-12-22 או 22/12/2026)
+                    let normalizedRDate = rDate;
+                    if (rDate.includes('/')) {
+                        const p = rDate.split('/');
+                        if (p.length === 3) normalizedRDate = `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+                    }
+                    return (rDate === dateVal || normalizedRDate === dateVal) && rShift === shiftVal;
+                });
 
-                if (!raw) {
-                    listArea.innerHTML = `<span style="color:#64748b;">טרם נשלחה רשימת נוכחים מסידור העבודה עבור <strong>${dateVal} (${shiftVal})</strong>.</span>`;
-                    badge.textContent = "0 עובדים";
-                    return;
-                }
-
-                const names = raw.split(',').map(n => n.trim()).filter(Boolean);
-                badge.textContent = `${names.length} עובדים`;
-                listArea.innerHTML = `<ol style="margin: 0; padding-right: 20px;">${names.map(n => `<li><strong>${n}</strong></li>`).join('')}</ol>`;
+                renderAttendeesList(match ? match.attendees : "", dateVal, shiftVal);
             })
-            .catch(() => {
-                listArea.textContent = "❌ שגיאה בטעינת רשימת הנוכחים.";
+            .catch(err => {
+                listArea.textContent = "❌ שגיאה בטעינת רשימת הנוכחים: " + err.message;
                 badge.textContent = "שגיאה";
             });
     }
 
-    // הפעלה ברגע ששדה התאריך מתמלא או משתנה
     window.addEventListener('DOMContentLoaded', () => {
-        const dateInput = document.getElementById('shiftDate') || document.querySelector('input[type="date"]');
-        const shiftSelect = document.getElementById('shiftSelect') || document.querySelector('select');
+        const dateInput = document.querySelector('input[type="date"]');
+        const shiftSelect = document.querySelector('select');
 
         if (dateInput) dateInput.addEventListener('change', loadShiftAttendees);
         if (shiftSelect) shiftSelect.addEventListener('change', loadShiftAttendees);
 
-        // המתנה עד שהדוח הראשי ימלא את תאריך המשמרת
         let attempts = 0;
         const waitInterval = setInterval(() => {
             attempts++;
