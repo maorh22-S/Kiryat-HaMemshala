@@ -298,6 +298,8 @@
             <tr><th>אחמ"ש</th><td id="viewLeader"></td></tr>
             <tr><th>בדיקת ציוד</th><td id="viewEquipment"></td></tr>
             <tr><th>נוהל יומי</th><td id="viewProcedure"></td></tr>
+            <tr><th>נוכחים במשמרת</th><td id="viewAttendees"></td></tr>
+
             <tr>
                 <th>תתל"מ</th>
                 <td><textarea id="editTatlam" rows="2" placeholder="הוסף / עדכן תתל״מ..." style="width:100%; border:1px solid #cbd5e1; border-radius:4px; padding:6px; font-family:inherit;"></textarea></td>
@@ -433,6 +435,10 @@
         document.getElementById('viewLeader').textContent = document.getElementById('shiftLeader').value || "---";
         document.getElementById('viewEquipment').textContent = equipmentText;
         document.getElementById('viewProcedure').innerText = document.getElementById('dailyProcedure').value || "---";
+        const attendeesRaw = document.getElementById('shiftAttendeesHidden') ? document.getElementById('shiftAttendeesHidden').value : "";
+        if (document.getElementById('viewAttendees')) {
+            document.getElementById('viewAttendees').textContent = attendeesRaw || "לא הוזנה רשימת נוכחים";
+        }
 
         document.getElementById('editTatlam').value = document.getElementById('tatlam').value;
         document.getElementById('editRoutine').value = document.getElementById('routine').value;
@@ -460,6 +466,8 @@
             tatlam: document.getElementById('tatlam').value,
             routine: document.getElementById('routine').value,
             exceptions: document.getElementById('exceptions').value
+            attendees: document.getElementById('shiftAttendeesHidden') ? document.getElementById('shiftAttendeesHidden').value : ""
+
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
