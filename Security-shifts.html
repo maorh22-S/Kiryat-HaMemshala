@@ -677,6 +677,7 @@ function applyShiftPreset() {
         const scriptUrl = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
         const dateVal = document.getElementById('shiftDate') ? document.getElementById('shiftDate').value : new Date().toISOString().slice(0, 10);
         const shiftFull = document.getElementById('shiftSelect') ? document.getElementById('shiftSelect').value : "משמרת בוקר";
+        let names = [];
 
         // איסוף שמות העובדים (קודם כל מהטבלה אם נערכו שמות, ואם לא - מרשימת העובדים)
         const tableRows = document.querySelectorAll('#tableContainer tbody tr');
