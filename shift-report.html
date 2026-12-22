@@ -263,6 +263,19 @@
             <label for="exceptions">הערות וחריגים למשמרת:</label>
             <textarea id="exceptions" placeholder="הזן הערות וחריגים ..."></textarea>
         </div>
+                <!-- תיבה נפתחת: רשימת נוכחים מעמודה J -->
+        <details id="attendeesAccordion" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 18px; overflow: hidden;">
+            <summary id="attendeesSummaryTitle" style="padding: 12px 15px; font-weight: bold; color: #1e3a8a; background-color: #eff6ff; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;">
+                <span>👥 רשימת נוכחים במשמרת (לחץ לפתיחה)</span>
+                <span id="attendeesCountBadge" style="font-size: 13px; background: #dbeafe; padding: 2px 8px; border-radius: 12px;">טוען...</span>
+            </summary>
+            <div style="padding: 14px 16px; background: #ffffff; border-top: 1px solid #cbd5e1;">
+                <div id="attendeesListArea" style="line-height: 1.8; color: #1e293b; font-size: 15px;">
+                    🔄 בודק רשימת נוכחים בגיליון...
+                </div>
+                <input type="hidden" id="shiftAttendeesHidden" value="">
+            </div>
+        </details>
 
         <div class="actions-row">
             <button type="button" class="preview-btn" onclick="openCurrentReport()">👁️ צפה בדוח נוכחי</button>
