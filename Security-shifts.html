@@ -36,6 +36,10 @@
         .drag-handle:active { cursor: grabbing; color: #0b2239; }
         .dynamic-row.dragging { opacity: 0.45; background: #e2e8f0; border: 1px dashed #0b2239; }
 
+        .move-btns { display: flex; flex-direction: column; gap: 2px; }
+        .btn-move { background: #e2e8f0; color: #0b2239; border: none; width: 24px; height: 16px; border-radius: 4px; cursor: pointer; font-size: 10px; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .btn-toggle-interval { background: #e2e8f0; color: #0b2239; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; }
+        .interval-select { padding: 8px 6px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; font-weight: 600; }
 
 
         #tableContainer { background: #ffffff; padding: 2px; }
@@ -131,46 +135,43 @@
         if (el) el.innerHTML = `סה"כ עמדות: ${stCount} &nbsp;|&nbsp; סה"כ עובדים: ${wkCount}`;
     }
 
-        function addStationRow(name = '', start = '', end = '', priority = null) {
+          function moveRow(btn, direction) {
+        const row = btn.closest('.dynamic-row');
+        const list = row.parentElement;
+        if (direction === -1 && row.previousElementSibling) {
+            list.insertBefore(row, row.previousElementSibling);
+        } else if (direction === 1 && row.nextElementSibling) {
+            list.insertBefore(row.nextElementSibling, row);
+        }
+    }
+
+    function addStationRow(name = '', start = '', end = '', priority = null) {
         const list = document.getElementById('stationsList');
         const nextNum = priority !== null ? priority : list.children.length + 1;
-        
-        // שליפת שעות המשמרת המוזנות כרגע למעלה
+
         const currentShiftStart = document.getElementById('shiftStart').value;
         const currentShiftEnd = document.getElementById('shiftEnd').value;
-        
+
         const s = start !== '' ? start : currentShiftStart;
         const e = end !== '' ? end : currentShiftEnd;
-        
+
         const row = document.createElement('div');
         row.className = 'dynamic-row';
-        row.draggable = true;
-        row.innerHTML = `<span class="drag-handle" title="גרור לשינוי סדר">☰</span>
+        row.innerHTML = `<div class="move-btns">
+                <button type="button" class="btn-move" onclick="moveRow(this, -1)" title="הזז למעלה">▲</button>
+                <button type="button" class="btn-move" onclick="moveRow(this, 1)" title="הזז למטה">▼</button>
+            </div>
             <input type="number" min="1" class="priority-input station-priority" title="עדיפות (1 = ראשון)" value="${nextNum}">
             <input type="text" class="name-input station-name" placeholder="שם העמדה" value="${name}" oninput="updateLiveCounts()">
             <div class="time-pair"><span>מ:</span><input type="time" class="station-start" value="${s}"></div>
             <div class="time-pair"><span>עד:</span><input type="time" class="station-end" value="${e}"></div>
             <button type="button" class="btn-remove" onclick="this.parentElement.remove(); updateLiveCounts();">✕</button>`;
 
-        // תמיכה בגרירה במחשב (Mouse Drag & Drop)
-        row.addEventListener('dragstart', () => row.classList.add('dragging'));
-        row.addEventListener('dragend', () => row.classList.remove('dragging'));
-
-        // תמיכה בגרירה בנייד (Touch)
-        const handle = row.querySelector('.drag-handle');
-        handle.addEventListener('touchstart', () => row.classList.add('dragging'), { passive: true });
-        handle.addEventListener('touchmove', (ev) => {
-            ev.preventDefault();
-            const touchY = ev.touches[0].clientY;
-            const afterEl = getDragAfterElement(list, touchY);
-            if (afterEl == null) list.appendChild(row);
-            else list.insertBefore(row, afterEl);
-        }, { passive: false });
-        handle.addEventListener('touchend', () => row.classList.remove('dragging'));
-
         list.appendChild(row);
         updateLiveCounts();
     }
+
+
 
     function addWorkerRow(name = '', start = '', end = '') {
         // שליפת שעות המשמרת המוזנות כרגע למעלה
