@@ -407,12 +407,65 @@
       document.getElementById("progressBar").style.width = `${percent}%`;
     }
 
-    function submitReport() {
-      const guardName = document.getElementById("guardName").value.trim();
-      if (!guardName) {
-        alert("נא להזין שם מאבטח / אחמ\"ש לפני השליחה.");
-        return;
-      }
+    async function submitReport() {
+  const SCRIPT_URL = "הדבק_כאן_את_כתובת_ה_WEB_APP_הקיימת_שלך";
+
+  const guardName = document.getElementById("guardName").value.trim();
+  if (!guardName) {
+    alert("נא להזין שם מאבטח / אחמ\"ש לפני השליחה.");
+    return;
+  }
+
+  const submitBtn = document.querySelector(".btn-submit");
+  const originalBtnText = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "⏳ שולח נתונים לגיליון...";
+
+  const weaponSerialEl = document.getElementById("weaponSerial");
+  const allItems = Array.from(document.querySelectorAll("#checklist li"));
+  
+  const missingList = allItems
+    .filter((li) => !li.querySelector("input[type='checkbox']").checked)
+    .map((li) => li.querySelector(".item-label").textContent);
+
+  const statusText = missingList.length === 0 
+    ? "תקין (הושלם 100%)" 
+    : `חסרים ${missingList.length} פריטים`;
+
+  const payload = {
+    action: "equipmentCheck",
+    date: document.getElementById("checkDate").value,
+    time: document.getElementById("checkTime").value,
+    guardName: guardName,
+    listType: document.getElementById("listType").options[document.getElementById("listType").selectedIndex].text,
+    weaponSerial: weaponSerialEl && weaponSerialEl.value.trim() ? weaponSerialEl.value.trim() : "-",
+    status: statusText,
+    missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
+    notes: document.getElementById("notes").value.trim()
+  };
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    alert("✅ בדיקת הציוד נשלחה ותועדה בהצלחה!");
+    document.getElementById("notes").value = "";
+    renderChecklist();
+  } catch (error) {
+    console.error("שגיאה בשליחת הדוח:", error);
+    alert("❌ אירעה שגיאה בשליחת הדוח. בדוק את החיבור לאינטרנט ונסה שוב.");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalBtnText;
+  }
+}
+
 
       const weaponSerialEl = document.getElementById("weaponSerial");
       const items = Array.from(document.querySelectorAll("#checklist li")).map((li) => ({
