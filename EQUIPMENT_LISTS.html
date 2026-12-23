@@ -270,7 +270,7 @@
 
     <button type="button" class="btn-submit" onclick="submitReport()">📤 שלח ותעד בדיקת ציוד</button>
   </div>
-  <script>
+    <script>
     const EQUIPMENT_GROUPS = {
       group1: [
         "4 מכנס",
@@ -312,6 +312,11 @@
       ]
     };
 
+    // זיכרון לשמירת מצב הסימונים, מספר הנשק ופריטים מותאמים אישית
+    let savedChecks = {};
+    let savedWeaponSerial = "";
+    let customItems = [];
+
     function initDefaults() {
       const now = new Date();
       document.getElementById("checkDate").value = now.toISOString().split("T")[0];
@@ -329,10 +334,14 @@
         itemsToRender = [
           ...EQUIPMENT_GROUPS.group1,
           ...EQUIPMENT_GROUPS.group2,
-          ...EQUIPMENT_GROUPS.group3
+          ...EQUIPMENT_GROUPS.group3,
+          ...customItems.map((item) => item.text)
         ];
       } else {
-        itemsToRender = EQUIPMENT_GROUPS[selectedType];
+        const groupCustom = customItems
+          .filter((item) => item.group === selectedType || item.group === "all")
+          .map((item) => item.text);
+        itemsToRender = [...EQUIPMENT_GROUPS[selectedType], ...groupCustom];
       }
 
       itemsToRender.forEach((itemText) => {
@@ -351,6 +360,10 @@
 
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
+      checkbox.checked = Boolean(savedChecks[text]);
+      if (checkbox.checked) {
+        li.classList.add("checked");
+      }
 
       const span = document.createElement("span");
       span.className = "item-label";
@@ -366,20 +379,28 @@
         weaponInput.className = "weapon-input";
         weaponInput.id = "weaponSerial";
         weaponInput.placeholder = "הזן מס' נשק";
+        weaponInput.value = savedWeaponSerial;
         weaponInput.addEventListener("click", (e) => e.stopPropagation());
+        weaponInput.addEventListener("input", (e) => {
+          savedWeaponSerial = e.target.value;
+        });
         li.appendChild(weaponInput);
       }
 
-      checkbox.addEventListener("change", () => {
-        li.classList.toggle("checked", checkbox.checked);
+      const toggleState = (isChecked) => {
+        savedChecks[text] = isChecked;
+        li.classList.toggle("checked", isChecked);
         updateProgress();
+      };
+
+      checkbox.addEventListener("change", () => {
+        toggleState(checkbox.checked);
       });
 
       li.addEventListener("click", (e) => {
         if (e.target !== checkbox && e.target.tagName !== "INPUT") {
           checkbox.checked = !checkbox.checked;
-          li.classList.toggle("checked", checkbox.checked);
-          updateProgress();
+          toggleState(checkbox.checked);
         }
       });
 
@@ -391,6 +412,8 @@
       const text = input.value.trim();
       if (!text) return;
 
+      const selectedType = document.getElementById("listType").value;
+      customItems.push({ group: selectedType, text });
       appendChecklistItem(text);
       input.value = "";
       updateProgress();
@@ -408,86 +431,70 @@
     }
 
     async function submitReport() {
-  const SCRIPT_URL = "הדבק_כאן_את_כתובת_ה_WEB_APP_הקיימת_שלך";
+      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
 
-  const guardName = document.getElementById("guardName").value.trim();
-  if (!guardName) {
-    alert("נא להזין שם מאבטח / אחמ\"ש לפני השליחה.");
-    return;
-  }
+      const guardName = document.getElementById("guardName").value.trim();
+      if (!guardName) {
+        alert("נא להזין שם מאבטח / אחמ\"ש לפני השליחה.");
+        return;
+      }
 
-  const submitBtn = document.querySelector(".btn-submit");
-  const originalBtnText = submitBtn.textContent;
-  submitBtn.disabled = true;
-  submitBtn.textContent = "⏳ שולח נתונים לגיליון...";
+      const submitBtn = document.querySelector(".btn-submit");
+      const originalBtnText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "⏳ שולח נתונים לגיליון...";
 
-  const weaponSerialEl = document.getElementById("weaponSerial");
-  const allItems = Array.from(document.querySelectorAll("#checklist li"));
-  
-  const missingList = allItems
-    .filter((li) => !li.querySelector("input[type='checkbox']").checked)
-    .map((li) => li.querySelector(".item-label").textContent);
+      const allItems = Array.from(document.querySelectorAll("#checklist li"));
 
-  const statusText = missingList.length === 0 
-    ? "תקין (הושלם 100%)" 
-    : `חסרים ${missingList.length} פריטים`;
+      const missingList = allItems
+        .filter((li) => !li.querySelector("input[type='checkbox']").checked)
+        .map((li) => li.querySelector(".item-label").textContent);
 
-  const payload = {
-    action: "equipmentCheck",
-    date: document.getElementById("checkDate").value,
-    time: document.getElementById("checkTime").value,
-    guardName: guardName,
-    listType: document.getElementById("listType").options[document.getElementById("listType").selectedIndex].text,
-    weaponSerial: weaponSerialEl && weaponSerialEl.value.trim() ? weaponSerialEl.value.trim() : "-",
-    status: statusText,
-    missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
-    notes: document.getElementById("notes").value.trim()
-  };
-
-  try {
-    await fetch(SCRIPT_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
-      body: JSON.stringify(payload)
-    });
-
-    alert("✅ בדיקת הציוד נשלחה ותועדה בהצלחה!");
-    document.getElementById("notes").value = "";
-    renderChecklist();
-  } catch (error) {
-    console.error("שגיאה בשליחת הדוח:", error);
-    alert("❌ אירעה שגיאה בשליחת הדוח. בדוק את החיבור לאינטרנט ונסה שוב.");
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = originalBtnText;
-  }
-}
-
-
-      const weaponSerialEl = document.getElementById("weaponSerial");
-      const items = Array.from(document.querySelectorAll("#checklist li")).map((li) => ({
-        item: li.querySelector(".item-label").textContent,
-        checked: li.querySelector("input[type='checkbox']").checked
-      }));
+      const statusText = missingList.length === 0
+        ? "תקין (הושלם 100%)"
+        : `חסרים ${missingList.length} פריטים`;
 
       const payload = {
+        action: "equipmentCheck",
         date: document.getElementById("checkDate").value,
         time: document.getElementById("checkTime").value,
-        guardName,
+        guardName: guardName,
         listType: document.getElementById("listType").options[document.getElementById("listType").selectedIndex].text,
-        weaponSerial: weaponSerialEl ? weaponSerialEl.value.trim() : "",
-        items,
+        weaponSerial: savedWeaponSerial.trim() ? savedWeaponSerial.trim() : "-",
+        status: statusText,
+        missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
         notes: document.getElementById("notes").value.trim()
       };
 
-      console.log("דוח בדיקת ציוד מוכן לשליחה:", payload);
-      alert("בדיקת הציוד תועדה בהצלחה!");
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        alert("✅ בדיקת הציוד נשלחה ותועדה בהצלחה!");
+
+        // איפוס הזיכרון רק לאחר שליחה מוצלחת
+        savedChecks = {};
+        savedWeaponSerial = "";
+        customItems = [];
+        document.getElementById("notes").value = "";
+        renderChecklist();
+      } catch (error) {
+        console.error("שגיאה בשליחת הדוח:", error);
+        alert("❌ אירעה שגיאה בשליחת הדוח. בדוק את החיבור לאינטרנט ונסה שוב.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalBtnText;
+      }
     }
 
     initDefaults();
   </script>
 </body>
 </html>
+
