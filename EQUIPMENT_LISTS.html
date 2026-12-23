@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>בדיקת ציוד אישי ואימון - מערכת ביטחון</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --success: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .back-link {
+      text-decoration: none;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .org-title {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 16px 0;
+      color: var(--primary);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      width: 100%;
+    }
+
+    .progress-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .progress-text {
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #dbeafe;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.25s ease;
+    }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .item-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .checklist li.checked {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: var(--muted);
+    }
+
+    .checklist li.checked .item-label {
+      text-decoration: line-through;
+    }
+
+    .checklist input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      accent-color: var(--success);
+      flex-shrink: 0;
+    }
+
+    .weapon-input {
+      width: 150px !important;
+      padding: 6px 8px !important;
+      font-size: 0.9rem !important;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-submit:hover {
+      background: var(--primary-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="index.html" class="back-link">חזרה לתפריט הראשי ⬅</a>
+      <span class="org-title">קריית ממשלה מחוזית י-ם | מערך הביטחון</span>
+    </div>
+
+    <h1>🛡️ בדיקת ציוד</h1>
+
+    <div class="meta-grid">
+      <div class="field">
+        <label for="checkDate">תאריך:</label>
+        <input type="date" id="checkDate" />
+      </div>
+      <div class="field">
+        <label for="checkTime">שעת בדיקה:</label>
+        <input type="time" id="checkTime" />
+      </div>
+      <div class="field">
+        <label for="guardName">שם מאבטח / אחמ"ש:</label>
+        <input type="text" id="guardName" placeholder="הזן שם מלא" />
+      </div>
+      <div class="field">
+        <label for="listType">בחר קבוצת ציוד:</label>
+        <select id="listType" onchange="renderChecklist()">
+          <option value="group1">קבוצה 1 (ביגוד בסיסי)</option>
+          <option value="group2">קבוצה 2 (חורף ונשק)</option>
+          <option value="group3">קבוצה 3 (אימון וקרב מגע)</option>
+          <option value="all">כל הקבוצות יחד</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-text" id="progressText">0 מתוך 0 פריטים נבדקו (0%)</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+    </div>
+
+    <ul class="checklist" id="checklist"></ul>
+
+    <div class="add-row">
+      <input type="text" id="newItemInput" placeholder="שם פריט נוסף..." />
+      <button type="button" class="btn-secondary" onclick="addCustomItem()">+ הוסף פריט</button>
+    </div>
+
+    <div class="field">
+      <label for="notes">הערות לבדיקה / חוסרים בציוד:</label>
+      <textarea id="notes" rows="3" placeholder="פרט כאן אם חסר ציוד או יש תקלה..."></textarea>
+    </div>
+
+    <button type="button" class="btn-submit" onclick="submitReport()">📤 שלח ותעד בדיקת ציוד</button>
+  </div>
+  <script>
+    const EQUIPMENT_GROUPS = {
+      group1: [
+        "4 מכנס",
+        "4 חולצה קצר",
+        "3 חולצה ארוכה",
+        "4 גופיות ארוכות",
+        "חגורה",
+        "נעליים",
+        "ספארי"
+      ],
+      group2: [
+        "מעיל",
+        "כובע פליס",
+        "חם צוואר",
+        "כפפות",
+        "גופיה תרמית",
+        "נשק - מספר נשק",
+        "מחסניות",
+        "שרוך אבטחה",
+        "כובע זיהוי",
+        "נרתיק לנשק (פונדה)"
+      ],
+      group3: [
+        "מגן שיניים",
+        "כפפות אגרוף",
+        "מגני שוק לבן",
+        "מגני ברך",
+        "מגן אשכים",
+        "מגני אמה",
+        "בירכיות",
+        "ירי",
+        "תחבושת ידיים",
+        "מסכת ברדס",
+        "דגמ\"ח",
+        "תיק נשיאה ציוד אימון",
+        "חולצת דרייפיט",
+        "כובע מצחייה",
+        "בקבוק שתייה אישי"
+      ]
+    };
+
+    function initDefaults() {
+      const now = new Date();
+      document.getElementById("checkDate").value = now.toISOString().split("T")[0];
+      document.getElementById("checkTime").value = now.toTimeString().slice(0, 5);
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      const selectedType = document.getElementById("listType").value;
+      const listEl = document.getElementById("checklist");
+      listEl.innerHTML = "";
+
+      let itemsToRender = [];
+      if (selectedType === "all") {
+        itemsToRender = [
+          ...EQUIPMENT_GROUPS.group1,
+          ...EQUIPMENT_GROUPS.group2,
+          ...EQUIPMENT_GROUPS.group3
+        ];
+      } else {
+        itemsToRender = EQUIPMENT_GROUPS[selectedType];
+      }
+
+      itemsToRender.forEach((itemText) => {
+        appendChecklistItem(itemText);
+      });
+
+      updateProgress();
+    }
+
+    function appendChecklistItem(text) {
+      const listEl = document.getElementById("checklist");
+      const li = document.createElement("li");
+
+      const mainDiv = document.createElement("div");
+      mainDiv.className = "item-main";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+
+      const span = document.createElement("span");
+      span.className = "item-label";
+      span.textContent = text;
+
+      mainDiv.appendChild(checkbox);
+      mainDiv.appendChild(span);
+      li.appendChild(mainDiv);
+
+      if (text.includes("מספר נשק")) {
+        const weaponInput = document.createElement("input");
+        weaponInput.type = "text";
+        weaponInput.className = "weapon-input";
+        weaponInput.id = "weaponSerial";
+        weaponInput.placeholder = "הזן מס' נשק";
+        weaponInput.addEventListener("click", (e) => e.stopPropagation());
+        li.appendChild(weaponInput);
+      }
+
+      checkbox.addEventListener("change", () => {
+        li.classList.toggle("checked", checkbox.checked);
+        updateProgress();
+      });
+
+      li.addEventListener("click", (e) => {
+        if (e.target !== checkbox && e.target.tagName !== "INPUT") {
+          checkbox.checked = !checkbox.checked;
+          li.classList.toggle("checked", checkbox.checked);
+          updateProgress();
+        }
+      });
+
+      listEl.appendChild(li);
+    }
+
+    function addCustomItem() {
+      const input = document.getElementById("newItemInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendChecklistItem(text);
+      input.value = "";
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const checkboxes = document.querySelectorAll("#checklist input[type='checkbox']");
+      const total = checkboxes.length;
+      const checked = Array.from(checkboxes).filter((cb) => cb.checked).length;
+      const percent = total === 0 ? 0 : Math.round((checked / total) * 100);
+
+      document.getElementById("progressText").textContent =
+        `${checked} מתוך ${total} פריטים נבדקו (${percent}%)`;
+      document.getElementById("progressBar").style.width = `${percent}%`;
+    }
+
+    function submitReport() {
+      const guardName = document.getElementById("guardName").value.trim();
+      if (!guardName) {
+        alert("נא להזין שם מאבטח / אחמ\"ש לפני השליחה.");
+        return;
+      }
+
+      const weaponSerialEl = document.getElementById("weaponSerial");
+      const items = Array.from(document.querySelectorAll("#checklist li")).map((li) => ({
+        item: li.querySelector(".item-label").textContent,
+        checked: li.querySelector("input[type='checkbox']").checked
+      }));
+
+      const payload = {
+        date: document.getElementById("checkDate").value,
+        time: document.getElementById("checkTime").value,
+        guardName,
+        listType: document.getElementById("listType").options[document.getElementById("listType").selectedIndex].text,
+        weaponSerial: weaponSerialEl ? weaponSerialEl.value.trim() : "",
+        items,
+        notes: document.getElementById("notes").value.trim()
+      };
+
+      console.log("דוח בדיקת ציוד מוכן לשליחה:", payload);
+      alert("בדיקת הציוד תועדה בהצלחה!");
+    }
+
+    initDefaults();
+  </script>
+</body>
+</html>
