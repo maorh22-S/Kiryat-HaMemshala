@@ -312,10 +312,20 @@
       ]
     };
 
-    // זיכרון לשמירת מצב הסימונים, מספר הנשק ופריטים מותאמים אישית
+    };
+
     let savedChecks = {};
     let savedWeaponSerial = "";
     let customItems = [];
+
+    function getAllItemsList() {
+      return [
+        ...EQUIPMENT_GROUPS.group1,
+        ...EQUIPMENT_GROUPS.group2,
+        ...EQUIPMENT_GROUPS.group3,
+        ...customItems.map((item) => item.text)
+      ];
+    }
 
     function initDefaults() {
       const now = new Date();
@@ -331,12 +341,7 @@
 
       let itemsToRender = [];
       if (selectedType === "all") {
-        itemsToRender = [
-          ...EQUIPMENT_GROUPS.group1,
-          ...EQUIPMENT_GROUPS.group2,
-          ...EQUIPMENT_GROUPS.group3,
-          ...customItems.map((item) => item.text)
-        ];
+        itemsToRender = getAllItemsList();
       } else {
         const groupCustom = customItems
           .filter((item) => item.group === selectedType || item.group === "all")
@@ -420,18 +425,31 @@
     }
 
     function updateProgress() {
-      const checkboxes = document.querySelectorAll("#checklist input[type='checkbox']");
-      const total = checkboxes.length;
-      const checked = Array.from(checkboxes).filter((cb) => cb.checked).length;
-      const percent = total === 0 ? 0 : Math.round((checked / total) * 100);
+      // התקדמות כללית על כל 3 הקבוצות
+      const allItems = getAllItemsList();
+      const totalAll = allItems.length;
+      const checkedAll = allItems.filter((item) => Boolean(savedChecks[item])).length;
+      const percentAll = totalAll === 0 ? 0 : Math.round((checkedAll / totalAll) * 100);
 
-      document.getElementById("progressText").textContent =
-        `${checked} מתוך ${total} פריטים נבדקו (${percent}%)`;
-      document.getElementById("progressBar").style.width = `${percent}%`;
+      // התקדמות בקבוצה המוצגת כרגע
+      const visibleCheckboxes = document.querySelectorAll("#checklist input[type='checkbox']");
+      const totalVisible = visibleCheckboxes.length;
+      const checkedVisible = Array.from(visibleCheckboxes).filter((cb) => cb.checked).length;
+
+      const selectedType = document.getElementById("listType").value;
+      if (selectedType === "all") {
+        document.getElementById("progressText").textContent =
+          `סה"כ: ${checkedAll} מתוך ${totalAll} פריטים נבדקו (${percentAll}%)`;
+      } else {
+        document.getElementById("progressText").textContent =
+          `בקבוצה זו: ${checkedVisible}/${totalVisible} | סה"כ כללי: ${checkedAll} מתוך ${totalAll} (${percentAll}%)`;
+      }
+
+      document.getElementById("progressBar").style.width = `${percentAll}%`;
     }
 
     async function submitReport() {
-      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+      const SCRIPT_URL = "הדבק_כאן_את_כתובת_ה_WEB_APP_הקיימת_שלך";
 
       const guardName = document.getElementById("guardName").value.trim();
       if (!guardName) {
@@ -444,11 +462,9 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "⏳ שולח נתונים לגיליון...";
 
-      const allItems = Array.from(document.querySelectorAll("#checklist li"));
-
-      const missingList = allItems
-        .filter((li) => !li.querySelector("input[type='checkbox']").checked)
-        .map((li) => li.querySelector(".item-label").textContent);
+      // איסוף כל הפריטים מכל 3 הקבוצות יחד
+      const allItems = getAllItemsList();
+      const missingList = allItems.filter((item) => !savedChecks[item]);
 
       const statusText = missingList.length === 0
         ? "תקין (הושלם 100%)"
@@ -459,7 +475,6 @@
         date: document.getElementById("checkDate").value,
         time: document.getElementById("checkTime").value,
         guardName: guardName,
-        listType: document.getElementById("listType").options[document.getElementById("listType").selectedIndex].text,
         weaponSerial: savedWeaponSerial.trim() ? savedWeaponSerial.trim() : "-",
         status: statusText,
         missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
@@ -476,9 +491,8 @@
           body: JSON.stringify(payload)
         });
 
-        alert("✅ בדיקת הציוד נשלחה ותועדה בהצלחה!");
+        alert("✅ בדיקת הציוד המלאה נשלחה ותועדה בהצלחה!");
 
-        // איפוס הזיכרון רק לאחר שליחה מוצלחת
         savedChecks = {};
         savedWeaponSerial = "";
         customItems = [];
@@ -497,4 +511,3 @@
   </script>
 </body>
 </html>
-
