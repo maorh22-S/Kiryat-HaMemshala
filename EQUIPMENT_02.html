@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>בדיקת ציוד אישי ואימון - מערכת ביטחון</title>
+  <title>בדיקת ציוד אישי  - מערכת ביטחון</title>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -376,6 +376,12 @@
         ...EQUIPMENT_GROUPS,
         ...customItems
       ];
+    }
+    function initDefaults() {
+      const now = new Date();
+      document.getElementById("checkDate").value = now.toISOString().split("T")[0];
+      document.getElementById("checkTime").value = now.toTimeString().slice(0, 5);
+      renderChecklist();
     }
 
     function renderChecklist() {
