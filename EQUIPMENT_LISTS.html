@@ -460,7 +460,7 @@
       const submitBtn = document.querySelector(".btn-submit");
       const originalBtnText = submitBtn.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = "⏳ שולח נתונים לגיליון...";
+      submitBtn.textContent = "⏳ שולח נתונים ...";
 
       // איסוף כל הפריטים מכל 3 הקבוצות יחד
       const allItems = getAllItemsList();
@@ -490,8 +490,6 @@
           },
           body: JSON.stringify(payload)
         });
-
-        alert("✅ בדיקת הציוד המלאה נשלחה ותועדה בהצלחה!");
 
         savedChecks = {};
         savedWeaponSerial = "";
