@@ -124,20 +124,10 @@
       transition: width 0.25s ease;
     }
 
-    .checklist {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 16px 0;
+        .checklist li {
       display: flex;
       flex-direction: column;
       gap: 8px;
-    }
-
-    .checklist li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -145,6 +135,63 @@
       cursor: pointer;
       transition: background 0.15s;
     }
+
+    .item-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn-issue {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .btn-issue:hover {
+      background: #fee2e2;
+    }
+
+    .btn-issue.active {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+
+    .issue-box {
+      display: none;
+      width: 100%;
+      padding-top: 6px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .issue-box.open {
+      display: block;
+    }
+
+    .issue-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 0.92rem;
+    }
+
+    .issue-input:focus {
+      outline: none;
+      border-color: #dc2626;
+    }
+
 
     .item-main {
       display: flex;
@@ -313,9 +360,9 @@
     
 
     };
-
     let savedChecks = {};
-    let savedWeaponSerial = "";
+    let savedIssues = {}; // שומר את פירוט החוסר/בלאי לכל פריט
+    let openIssueBoxes = {}; // שומר אילו תיבות פירוט פתוחות
     let customItems = [];
 
     function getAllItemsList() {
@@ -360,6 +407,10 @@
       const listEl = document.getElementById("checklist");
       const li = document.createElement("li");
 
+      // שורה עליונה: תיבת סימון, שם הפריט וכפתור חוסר/בלאי
+      const topRow = document.createElement("div");
+      topRow.className = "item-row-top";
+
       const mainDiv = document.createElement("div");
       mainDiv.className = "item-main";
 
@@ -376,22 +427,54 @@
 
       mainDiv.appendChild(checkbox);
       mainDiv.appendChild(span);
-      li.appendChild(mainDiv);
 
-      if (text.includes("מספר נשק")) {
-        const weaponInput = document.createElement("input");
-        weaponInput.type = "text";
-        weaponInput.className = "weapon-input";
-        weaponInput.id = "weaponSerial";
-        weaponInput.placeholder = "הזן מס' נשק";
-        weaponInput.value = savedWeaponSerial;
-        weaponInput.addEventListener("click", (e) => e.stopPropagation());
-        weaponInput.addEventListener("input", (e) => {
-          savedWeaponSerial = e.target.value;
-        });
-        li.appendChild(weaponInput);
+      // כפתור פתיחת שורת חוסר/בלאי
+      const issueBtn = document.createElement("button");
+      issueBtn.type = "button";
+      issueBtn.className = "btn-issue";
+      issueBtn.textContent = "חוסר / בלאי";
+
+      const hasSavedIssue = Boolean(savedIssues[text] && savedIssues[text].trim() !== "");
+      const isBoxOpen = Boolean(openIssueBoxes[text]) || hasSavedIssue;
+      if (isBoxOpen) {
+        issueBtn.classList.add("active");
       }
 
+      topRow.appendChild(mainDiv);
+      topRow.appendChild(issueBtn);
+      li.appendChild(topRow);
+
+      // שורה נפתחת מתחת לפריט
+      const issueBox = document.createElement("div");
+      issueBox.className = "issue-box" + (isBoxOpen ? " open" : "");
+
+      const issueInput = document.createElement("input");
+      issueInput.type = "text";
+      issueInput.className = "issue-input";
+      issueInput.placeholder = "פרט מה חסר / בלאי לך";
+      issueInput.value = savedIssues[text] || "";
+
+      issueInput.addEventListener("click", (e) => e.stopPropagation());
+      issueInput.addEventListener("input", (e) => {
+        savedIssues[text] = e.target.value;
+      });
+
+      issueBox.appendChild(issueInput);
+      li.appendChild(issueBox);
+
+      // לחיצה על כפתור חוסר / בלאי
+      issueBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !issueBox.classList.contains("open");
+        issueBox.classList.toggle("open", willOpen);
+        issueBtn.classList.toggle("active", willOpen);
+        openIssueBoxes[text] = willOpen;
+        if (willOpen) {
+          issueInput.focus();
+        }
+      });
+
+      // סימון הפריט כתקין
       const toggleState = (isChecked) => {
         savedChecks[text] = isChecked;
         li.classList.toggle("checked", isChecked);
@@ -402,8 +485,8 @@
         toggleState(checkbox.checked);
       });
 
-      li.addEventListener("click", (e) => {
-        if (e.target !== checkbox && e.target.tagName !== "INPUT") {
+      topRow.addEventListener("click", (e) => {
+        if (e.target !== checkbox && e.target !== issueBtn) {
           checkbox.checked = !checkbox.checked;
           toggleState(checkbox.checked);
         }
@@ -425,13 +508,11 @@
     }
 
     function updateProgress() {
-      // התקדמות כללית על כל 3 הקבוצות
       const allItems = getAllItemsList();
       const totalAll = allItems.length;
       const checkedAll = allItems.filter((item) => Boolean(savedChecks[item])).length;
       const percentAll = totalAll === 0 ? 0 : Math.round((checkedAll / totalAll) * 100);
 
-      // התקדמות בקבוצה המוצגת כרגע
       const visibleCheckboxes = document.querySelectorAll("#checklist input[type='checkbox']");
       const totalVisible = visibleCheckboxes.length;
       const checkedVisible = Array.from(visibleCheckboxes).filter((cb) => cb.checked).length;
@@ -447,6 +528,7 @@
 
       document.getElementById("progressBar").style.width = `${percentAll}%`;
     }
+
 
     async function submitReport() {
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
