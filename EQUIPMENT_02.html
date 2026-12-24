@@ -331,8 +331,8 @@
     </div>
 
     <div class="field">
-      <label for="notes">הערות לבדיקה / חוסרים בציוד:</label>
-      <textarea id="notes" rows="3" placeholder="פרט כאן אם חסר ציוד או יש תקלה..."></textarea>
+      <label for="notes">הערות נוספות בציוד:</label>
+      <textarea id="notes" rows="3" placeholder="פרט כאן הערות..."></textarea>
     </div>
 
     <button type="button" class="btn-submit" onclick="submitReport()">📤 שלח ותעד בדיקת ציוד</button>
@@ -449,7 +449,7 @@
       const issueInput = document.createElement("input");
       issueInput.type = "text";
       issueInput.className = "issue-input";
-      issueInput.placeholder = "פרט מה חסר / בלאי לך";
+      issueInput.placeholder = "פרט מה חסר / בלאי ";
       issueInput.value = savedIssues[text] || "";
 
       issueInput.addEventListener("click", (e) => e.stopPropagation());
