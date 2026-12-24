@@ -53,6 +53,74 @@
       color: var(--primary);
       font-weight: 600;
     }
+        .checklist li {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .item-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn-issue {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .btn-issue:hover {
+      background: #fee2e2;
+    }
+
+    .btn-issue.active {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+
+    .issue-box {
+      display: none;
+      width: 100%;
+      padding-top: 6px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .issue-box.open {
+      display: block;
+    }
+
+    .issue-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 0.92rem;
+    }
+
+    .issue-input:focus {
+      outline: none;
+      border-color: #dc2626;
+    }
+
 
     .org-title {
       color: var(--muted);
@@ -269,7 +337,7 @@
 
     <button type="button" class="btn-submit" onclick="submitReport()">📤 שלח ותעד בדיקת ציוד</button>
   </div>
-    <script>
+      <script>
     const EQUIPMENT_GROUPS = {
       group1: [
         "4 מכנסים",
@@ -287,11 +355,13 @@
         "חם צוואר",
         "כפפות",
         "גופיה תרמית",
-        "כובע זיהוי",
-      ]  
-      };
+        "כובע זיהוי"
+      ]
+    };
 
     let savedChecks = {};
+    let savedIssues = {}; // שומר את פירוט החוסר/בלאי לכל פריט
+    let openIssueBoxes = {}; // שומר אילו תיבות פירוט פתוחות
     let customItems = [];
 
     function getAllItemsList() {
@@ -321,7 +391,7 @@
         const groupCustom = customItems
           .filter((item) => item.group === selectedType || item.group === "all")
           .map((item) => item.text);
-        itemsToRender = [...EQUIPMENT_GROUPS[selectedType], ...groupCustom];
+        itemsToRender = [...(EQUIPMENT_GROUPS[selectedType] || []), ...groupCustom];
       }
 
       itemsToRender.forEach((itemText) => {
@@ -334,6 +404,10 @@
     function appendChecklistItem(text) {
       const listEl = document.getElementById("checklist");
       const li = document.createElement("li");
+
+      // שורה עליונה: תיבת סימון, שם הפריט וכפתור חוסר/בלאי
+      const topRow = document.createElement("div");
+      topRow.className = "item-row-top";
 
       const mainDiv = document.createElement("div");
       mainDiv.className = "item-main";
@@ -351,10 +425,54 @@
 
       mainDiv.appendChild(checkbox);
       mainDiv.appendChild(span);
-      li.appendChild(mainDiv);
 
-      
+      // כפתור פתיחת שורת חוסר/בלאי
+      const issueBtn = document.createElement("button");
+      issueBtn.type = "button";
+      issueBtn.className = "btn-issue";
+      issueBtn.textContent = "חוסר / בלאי";
 
+      const hasSavedIssue = Boolean(savedIssues[text] && savedIssues[text].trim() !== "");
+      const isBoxOpen = Boolean(openIssueBoxes[text]) || hasSavedIssue;
+      if (isBoxOpen) {
+        issueBtn.classList.add("active");
+      }
+
+      topRow.appendChild(mainDiv);
+      topRow.appendChild(issueBtn);
+      li.appendChild(topRow);
+
+      // שורה נפתחת מתחת לפריט
+      const issueBox = document.createElement("div");
+      issueBox.className = "issue-box" + (isBoxOpen ? " open" : "");
+
+      const issueInput = document.createElement("input");
+      issueInput.type = "text";
+      issueInput.className = "issue-input";
+      issueInput.placeholder = "פרט מה חסר / בלאי לך";
+      issueInput.value = savedIssues[text] || "";
+
+      issueInput.addEventListener("click", (e) => e.stopPropagation());
+      issueInput.addEventListener("input", (e) => {
+        savedIssues[text] = e.target.value;
+      });
+
+      issueBox.appendChild(issueInput);
+      li.appendChild(issueBox);
+
+      // לחיצה על כפתור חוסר / בלאי
+      issueBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !issueBox.classList.contains("open");
+        issueBox.classList.toggle("open", willOpen);
+        issueBtn.classList.toggle("active", willOpen);
+        openIssueBoxes[text] = willOpen;
+        if (willOpen) {
+          issueInput.focus();
+        }
+      });
+
+      // סימון הפריט כתקין
       const toggleState = (isChecked) => {
         savedChecks[text] = isChecked;
         li.classList.toggle("checked", isChecked);
@@ -365,8 +483,8 @@
         toggleState(checkbox.checked);
       });
 
-      li.addEventListener("click", (e) => {
-        if (e.target !== checkbox && e.target.tagName !== "INPUT") {
+      topRow.addEventListener("click", (e) => {
+        if (e.target !== checkbox && e.target !== issueBtn) {
           checkbox.checked = !checkbox.checked;
           toggleState(checkbox.checked);
         }
@@ -388,13 +506,11 @@
     }
 
     function updateProgress() {
-      // התקדמות כללית על כל 3 הקבוצות
       const allItems = getAllItemsList();
       const totalAll = allItems.length;
       const checkedAll = allItems.filter((item) => Boolean(savedChecks[item])).length;
       const percentAll = totalAll === 0 ? 0 : Math.round((checkedAll / totalAll) * 100);
 
-      // התקדמות בקבוצה המוצגת כרגע
       const visibleCheckboxes = document.querySelectorAll("#checklist input[type='checkbox']");
       const totalVisible = visibleCheckboxes.length;
       const checkedVisible = Array.from(visibleCheckboxes).filter((cb) => cb.checked).length;
@@ -411,70 +527,83 @@
       document.getElementById("progressBar").style.width = `${percentAll}%`;
     }
 
-  async function submitReport() {
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+    async function submitReport() {
+      const SCRIPT_URL = "https://google.com";
 
-  const guardName = document.getElementById("guardName").value.trim();
-  if (!guardName) {
-    document.getElementById("guardName").focus();
-    return;
-  }
+      const guardName = document.getElementById("guardName").value.trim();
+      if (!guardName) {
+        document.getElementById("guardName").focus();
+        return;
+      }
 
-  const submitBtn = document.querySelector(".btn-submit");
-  const originalBtnText = submitBtn.textContent;
-  submitBtn.disabled = true;
-  submitBtn.textContent = "⏳ שולח נתונים...";
+      const submitBtn = document.querySelector(".btn-submit");
+      const originalBtnText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "⏳ שולח נתונים...";
 
-  const allItems = getAllItemsList();
-  const missingList = allItems.filter((item) => !savedChecks[item]);
+      const allItems = getAllItemsList();
 
-  const statusText = missingList.length === 0
-    ? "תקין (הושלם 100%)"
-    : `חסרים ${missingList.length} פריטים`;
+      // איסוף פריטים שלא סומנו כתקין + צירוף פירוט החוסר/בלאי אם נכתב
+      const missingOrDamagedList = [];
+      allItems.forEach((item) => {
+        const isChecked = Boolean(savedChecks[item]);
+        const issueNote = savedIssues[item] ? savedIssues[item].trim() : "";
 
-  const payload = {
-    action: "equipment02",
-    date: document.getElementById("checkDate").value,
-    time: document.getElementById("checkTime").value,
-    guardName: guardName,
-    weaponSerial: "-",
-    status: statusText,
-    missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
-    notes: document.getElementById("notes").value.trim()
-  };
+        if (!isChecked && issueNote) {
+          missingOrDamagedList.push(`${item} (${issueNote})`);
+        } else if (!isChecked) {
+          missingOrDamagedList.push(item);
+        } else if (isChecked && issueNote) {
+          missingOrDamagedList.push(`${item} [בלאי: ${issueNote}]`);
+        }
+      });
 
-  try {
-    await fetch(SCRIPT_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
-      body: JSON.stringify(payload)
-    });
+      const statusText = missingOrDamagedList.length === 0
+        ? "תקין (הושלם 100%)"
+        : `חוסרים / בלאי (${missingOrDamagedList.length} פריטים)`;
 
-    // איפוס הטופס ללא חלון קופץ
-    savedChecks = {};
-    customItems = [];
-    document.getElementById("notes").value = "";
-    renderChecklist();
+      const payload = {
+        action: "equipment02",
+        date: document.getElementById("checkDate").value,
+        time: document.getElementById("checkTime").value,
+        guardName: guardName,
+        weaponSerial: "-",
+        status: statusText,
+        missingItems: missingOrDamagedList.length > 0 ? missingOrDamagedList.join(" | ") : "אין חוסרים",
+        notes: document.getElementById("notes").value.trim()
+      };
 
-    // חיווי שקט על הכפתור עצמו
-    submitBtn.style.background = "#16a34a";
-    submitBtn.textContent = "✅ נשלח ונשמר הרשימה!";
-  } catch (error) {
-    console.error("שגיאה בשליחת הדוח:", error);
-    submitBtn.style.background = "#dc2626";
-    submitBtn.textContent = "❌ שגיאה בשליחה, נסה שוב";
-  } finally {
-    setTimeout(() => {
-      submitBtn.style.background = "";
-      submitBtn.textContent = originalBtnText;
-      submitBtn.disabled = false;
-    }, 2500);
-  }
-}
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
 
+        savedChecks = {};
+        savedIssues = {};
+        openIssueBoxes = {};
+        customItems = [];
+        document.getElementById("notes").value = "";
+        renderChecklist();
+
+        submitBtn.style.background = "#16a34a";
+        submitBtn.textContent = "✅ נשלח ונשמר הרשימה!";
+      } catch (error) {
+        console.error("שגיאה בשליחת הדוח:", error);
+        submitBtn.style.background = "#dc2626";
+        submitBtn.textContent = "❌ שגיאה בשליחה, נסה שוב";
+      } finally {
+        setTimeout(() => {
+          submitBtn.style.background = "";
+          submitBtn.textContent = originalBtnText;
+          submitBtn.disabled = false;
+        }, 2500);
+      }
+    }
 
     initDefaults();
   </script>
