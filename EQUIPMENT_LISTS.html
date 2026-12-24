@@ -47,6 +47,40 @@
       border-bottom: 1px solid var(--border);
       font-size: 0.9rem;
     }
+        .size-box {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .size-box.open {
+      display: flex;
+    }
+
+    .size-btn {
+      padding: 4px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .size-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .size-btn.selected {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
 
     .back-link {
       text-decoration: none;
@@ -361,58 +395,21 @@
     
 
     };
-    let savedChecks = {};
-    let savedIssues = {}; // שומר את פירוט החוסר/בלאי לכל פריט
-    let openIssueBoxes = {}; // שומר אילו תיבות פירוט פתוחות
+        let savedChecks = {};
+    let savedIssues = {};
+    let openIssueBoxes = {};
+    let savedSizes = {}; // שומר את המידה שנבחרה (S / M / L) לכל פריט לבוש
     let customItems = [];
     let savedWeaponSerial = "";
 
-    function getAllItemsList() {
-      return [
-        ...(EQUIPMENT_GROUPS.group1 || []),
-        ...(EQUIPMENT_GROUPS.group2 || []),
-        ...(EQUIPMENT_GROUPS.group3 || []),
-        ...customItems.map((item) => item.text)
-      ];
+    function needsSizeSelection(itemName) {
+      return ["חולצה", "מכנס", "גופי"].some((keyword) => itemName.includes(keyword));
     }
-
-    function initDefaults() {
-      const now = new Date();
-      document.getElementById("checkDate").value = now.toISOString().split("T")[0];
-      document.getElementById("checkTime").value = now.toTimeString().slice(0, 5);
-      renderChecklist();
-    }
-
-    function renderChecklist() {
-      const selectedType = document.getElementById("listType").value;
-      const listEl = document.getElementById("checklist");
-      listEl.innerHTML = "";
-
-      let itemsToRender = [];
-      if (selectedType === "all") {
-        itemsToRender = getAllItemsList();
-      } else {
-        const groupCustom = customItems
-          .filter((item) => item.group === selectedType || item.group === "all")
-          .map((item) => item.text);
-        itemsToRender = [...(EQUIPMENT_GROUPS[selectedType] || []), ...groupCustom];
-      }
-
-      itemsToRender.forEach((itemText) => {
-        appendChecklistItem(itemText);
-      });
-
-      updateProgress();
-    }
-
-
-      
 
     function appendChecklistItem(text) {
       const listEl = document.getElementById("checklist");
       const li = document.createElement("li");
 
-      // שורה עליונה: תיבת סימון, שם פריט, שדה נשק (אם רלוונטי) וכפתור חוסר/בלאי
       const topRow = document.createElement("div");
       topRow.className = "item-row-top";
 
@@ -433,7 +430,6 @@
       mainDiv.appendChild(checkbox);
       mainDiv.appendChild(span);
 
-      // תוספת שדה מספר נשק אם הפריט כולל "מספר נשק"
       if (text.includes("מספר נשק")) {
         const weaponInput = document.createElement("input");
         weaponInput.type = "text";
@@ -463,7 +459,38 @@
       topRow.appendChild(issueBtn);
       li.appendChild(topRow);
 
-      // תיבת פירוט חוסר / בלאי נפתחת מתחת לשורה
+      // שורת בחירת מידה (נפתחת אוטומטית כשהפריט מסומן ב-V והוא חולצה/מכנס/גופיה)
+      const hasSize = needsSizeSelection(text);
+      let sizeBox = null;
+      if (hasSize) {
+        sizeBox = document.createElement("div");
+        sizeBox.className = "size-box" + (checkbox.checked ? " open" : "");
+        sizeBox.addEventListener("click", (e) => e.stopPropagation());
+
+        const sizeLabel = document.createElement("span");
+        sizeLabel.textContent = "בחר מידה:";
+        sizeBox.appendChild(sizeLabel);
+
+        ["S", "M", "L"].forEach((sz) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "size-btn" + (savedSizes[text] === sz ? " selected" : "");
+          btn.textContent = sz;
+
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            savedSizes[text] = sz;
+            sizeBox.querySelectorAll(".size-btn").forEach((b) => b.classList.remove("selected"));
+            btn.classList.add("selected");
+          });
+
+          sizeBox.appendChild(btn);
+        });
+
+        li.appendChild(sizeBox);
+      }
+
+      // תיבת פירוט חוסר / בלאי
       const issueBox = document.createElement("div");
       issueBox.className = "issue-box" + (isBoxOpen ? " open" : "");
 
@@ -495,6 +522,13 @@
       const toggleState = (isChecked) => {
         savedChecks[text] = isChecked;
         li.classList.toggle("checked", isChecked);
+        if (sizeBox) {
+          sizeBox.classList.toggle("open", isChecked);
+          if (!isChecked) {
+            delete savedSizes[text];
+            sizeBox.querySelectorAll(".size-btn").forEach((b) => b.classList.remove("selected"));
+          }
+        }
         updateProgress();
       };
 
@@ -511,6 +545,7 @@
 
       listEl.appendChild(li);
     }
+
 
     function addCustomItem() {
       const input = document.getElementById("newItemInput");
