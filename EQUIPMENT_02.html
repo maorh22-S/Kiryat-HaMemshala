@@ -604,7 +604,7 @@
       const userNotes = document.getElementById("notes").value.trim();
       const combinedNotes = [sizesSummary, userNotes].filter(Boolean).join(" | ");
 
-      const payload = {
+            const payload = {
         action: "equipment02",
         date: document.getElementById("checkDate").value,
         time: document.getElementById("checkTime").value,
@@ -648,7 +648,7 @@
           submitBtn.disabled = false;
         }, 2500);
       }
-
+    }
 
     initDefaults();
   </script>
