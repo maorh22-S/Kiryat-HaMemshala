@@ -365,48 +365,19 @@
     let savedIssues = {}; // שומר את פירוט החוסר/בלאי לכל פריט
     let openIssueBoxes = {}; // שומר אילו תיבות פירוט פתוחות
     let customItems = [];
+    let savedWeaponSerial = "";
 
-        function getAllItemsList() {
-      return [
-        ...(EQUIPMENT_GROUPS.group1 || []),
-        ...(EQUIPMENT_GROUPS.group2 || []),
-        ...(EQUIPMENT_GROUPS.group3 || []),
-        ...customItems.map((item) => item.text)
-      ];
-    }
-    function initDefaults() {
-      const now = new Date();
-      document.getElementById("checkDate").value = now.toISOString().split("T")[0];
-      document.getElementById("checkTime").value = now.toTimeString().slice(0, 5);
-      renderChecklist();
-    }
-
-    function renderChecklist() {
-      const selectedType = document.getElementById("listType").value;
-      const listEl = document.getElementById("checklist");
-      listEl.innerHTML = "";
-
-      let itemsToRender = [];
-      if (selectedType === "all") {
-        itemsToRender = getAllItemsList();
-      } else {
-        const groupCustom = customItems
-          .filter((item) => item.group === selectedType || item.group === "all")
-          .map((item) => item.text);
-        itemsToRender = [...(EQUIPMENT_GROUPS[selectedType] || []), ...groupCustom];
-      }
-
-      itemsToRender.forEach((itemText) => {
-        appendChecklistItem(itemText);
-      });
-
-      updateProgress();
-    }
+         let savedChecks = {};
+    let savedIssues = {};
+    let openIssueBoxes = {};
+    let savedWeaponSerial = ""; // שומר את מספר הנשק גם במעבר בין קבוצות
+    let customItems = [];
 
     function appendChecklistItem(text) {
       const listEl = document.getElementById("checklist");
       const li = document.createElement("li");
 
+      // שורה עליונה: תיבת סימון, שם פריט, שדה נשק (אם רלוונטי) וכפתור חוסר/בלאי
       const topRow = document.createElement("div");
       topRow.className = "item-row-top";
 
@@ -427,6 +398,21 @@
       mainDiv.appendChild(checkbox);
       mainDiv.appendChild(span);
 
+      // תוספת שדה מספר נשק אם הפריט כולל "מספר נשק"
+      if (text.includes("מספר נשק")) {
+        const weaponInput = document.createElement("input");
+        weaponInput.type = "text";
+        weaponInput.className = "weapon-input";
+        weaponInput.id = "weaponSerial";
+        weaponInput.placeholder = "הזן מס' נשק";
+        weaponInput.value = savedWeaponSerial;
+        weaponInput.addEventListener("click", (e) => e.stopPropagation());
+        weaponInput.addEventListener("input", (e) => {
+          savedWeaponSerial = e.target.value;
+        });
+        mainDiv.appendChild(weaponInput);
+      }
+
       const issueBtn = document.createElement("button");
       issueBtn.type = "button";
       issueBtn.className = "btn-issue";
@@ -442,6 +428,7 @@
       topRow.appendChild(issueBtn);
       li.appendChild(topRow);
 
+      // תיבת פירוט חוסר / בלאי נפתחת מתחת לשורה
       const issueBox = document.createElement("div");
       issueBox.className = "issue-box" + (isBoxOpen ? " open" : "");
 
@@ -481,7 +468,7 @@
       });
 
       topRow.addEventListener("click", (e) => {
-        if (e.target !== checkbox && e.target !== issueBtn) {
+        if (e.target !== checkbox && e.target !== issueBtn && e.target.tagName !== "INPUT") {
           checkbox.checked = !checkbox.checked;
           toggleState(checkbox.checked);
         }
@@ -501,6 +488,7 @@
       input.value = "";
       updateProgress();
     }
+
 
     function updateProgress() {
       const allItems = getAllItemsList();
