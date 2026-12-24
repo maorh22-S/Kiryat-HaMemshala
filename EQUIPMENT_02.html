@@ -481,12 +481,12 @@
       const text = input.value.trim();
       if (!text) return;
 
-      const selectedType = document.getElementById("listType").value;
-      customItems.push({ group: selectedType, text });
+      customItems.push(text);
       appendChecklistItem(text);
       input.value = "";
       updateProgress();
     }
+
 
     function updateProgress() {
       const allItems = getAllItemsList();
