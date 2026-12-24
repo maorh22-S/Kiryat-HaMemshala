@@ -544,7 +544,7 @@
         date: document.getElementById("checkDate").value,
         time: document.getElementById("checkTime").value,
         guardName: guardName,
-        weaponSerial: "-",
+        weaponSerial: savedWeaponSerial.trim() ? savedWeaponSerial.trim() : "-",
         status: statusText,
         missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
         notes: document.getElementById("notes").value.trim(),
@@ -565,6 +565,7 @@
         savedIssues = {};
         openIssueBoxes = {};
         customItems = [];
+        savedWeaponSerial = "";
         document.getElementById("notes").value = "";
         renderChecklist();
 
