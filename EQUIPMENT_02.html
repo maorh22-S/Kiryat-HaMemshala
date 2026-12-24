@@ -292,13 +292,12 @@
       };
 
     let savedChecks = {};
-    let savedWeaponSerial = "";
     let customItems = [];
 
     function getAllItemsList() {
       return [
         ...EQUIPMENT_GROUPS.group1,
-        ...EQUIPMENT_GROUPS.group2
+        ...EQUIPMENT_GROUPS.group2,
         ...customItems.map((item) => item.text)
       ];
     }
@@ -354,19 +353,7 @@
       mainDiv.appendChild(span);
       li.appendChild(mainDiv);
 
-      if (text.includes("מספר נשק")) {
-        const weaponInput = document.createElement("input");
-        weaponInput.type = "text";
-        weaponInput.className = "weapon-input";
-        weaponInput.id = "weaponSerial";
-        weaponInput.placeholder = "הזן מס' נשק";
-        weaponInput.value = savedWeaponSerial;
-        weaponInput.addEventListener("click", (e) => e.stopPropagation());
-        weaponInput.addEventListener("input", (e) => {
-          savedWeaponSerial = e.target.value;
-        });
-        li.appendChild(weaponInput);
-      }
+      
 
       const toggleState = (isChecked) => {
         savedChecks[text] = isChecked;
