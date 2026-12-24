@@ -422,7 +422,6 @@
       mainDiv.appendChild(checkbox);
       mainDiv.appendChild(span);
 
-      // כפתור פתיחת שורת חוסר/בלאי
       const issueBtn = document.createElement("button");
       issueBtn.type = "button";
       issueBtn.className = "btn-issue";
@@ -438,7 +437,6 @@
       topRow.appendChild(issueBtn);
       li.appendChild(topRow);
 
-      
       // שורת בחירת מידה (נפתחת אוטומטית כשהפריט מסומן ב-V והוא חולצה/מכנס/גופיה)
       const hasSize = needsSizeSelection(text);
       let sizeBox = null;
@@ -470,14 +468,14 @@
         li.appendChild(sizeBox);
       }
 
-      // שורה נפתחת מתחת לפריט
+      // תיבת פירוט חוסר / בלאי
       const issueBox = document.createElement("div");
       issueBox.className = "issue-box" + (isBoxOpen ? " open" : "");
 
       const issueInput = document.createElement("input");
       issueInput.type = "text";
       issueInput.className = "issue-input";
-      issueInput.placeholder = "פרט מה חסר / בלאי ";
+      issueInput.placeholder = "פרט מה חסר / בלאי לך";
       issueInput.value = savedIssues[text] || "";
 
       issueInput.addEventListener("click", (e) => e.stopPropagation());
@@ -488,7 +486,6 @@
       issueBox.appendChild(issueInput);
       li.appendChild(issueBox);
 
-      // לחיצה על כפתור חוסר / בלאי
       issueBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         const willOpen = !issueBox.classList.contains("open");
@@ -500,10 +497,16 @@
         }
       });
 
-      // סימון הפריט כתקין
       const toggleState = (isChecked) => {
         savedChecks[text] = isChecked;
         li.classList.toggle("checked", isChecked);
+        if (sizeBox) {
+          sizeBox.classList.toggle("open", isChecked);
+          if (!isChecked) {
+            delete savedSizes[text];
+            sizeBox.querySelectorAll(".size-btn").forEach((b) => b.classList.remove("selected"));
+          }
+        }
         updateProgress();
       };
 
@@ -512,7 +515,7 @@
       });
 
       topRow.addEventListener("click", (e) => {
-        if (e.target !== checkbox && e.target !== issueBtn) {
+        if (e.target !== checkbox && e.target !== issueBtn && e.target.tagName !== "INPUT") {
           checkbox.checked = !checkbox.checked;
           toggleState(checkbox.checked);
         }
@@ -521,12 +524,14 @@
       listEl.appendChild(li);
     }
 
+
     function addCustomItem() {
       const input = document.getElementById("newItemInput");
       const text = input.value.trim();
       if (!text) return;
 
-      customItems.push(text);
+      const selectedType = document.getElementById("listType").value;
+      customItems.push({ group: selectedType, text });
       appendChecklistItem(text);
       input.value = "";
       updateProgress();
@@ -554,13 +559,23 @@
 
       document.getElementById("progressBar").style.width = `${percentAll}%`;
     }
-
     async function submitReport() {
       const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
 
-      const guardName = document.getElementById("guardName").value.trim();
+    const guardName = document.getElementById("guardName").value.trim();
       if (!guardName) {
         document.getElementById("guardName").focus();
+        return;
+      }
+
+      const allItems = getAllItemsList();
+
+      // בדיקה שכל פריט לבוש שסומן קיבל מידה (S / M / L) - מתבצעת לפני נעילת הכפתור!
+      const missingSizeItem = allItems.find(
+        (item) => savedChecks[item] && needsSizeSelection(item) && !savedSizes[item]
+      );
+      if (missingSizeItem) {
+        alert(`נא לבחור מידה (S / M / L) עבור: ${missingSizeItem}`);
         return;
       }
 
@@ -569,12 +584,10 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "⏳ שולח נתונים...";
 
-            const allItems = getAllItemsList();
-
-      // 1. רק פריטים שלא סומנו ב-V
+      // 1. פריטים שלא סומנו ב-V
       const missingList = allItems.filter((item) => !savedChecks[item]);
 
-      // 2. רק פירוטי חוסר/בלאי שהעובד הקליד בתיבות
+      // 2. פירוט חוסר/בלאי שהעובד הקליד בתיבות
       const wearAndTearList = [];
       allItems.forEach((item) => {
         const issueNote = savedIssues[item] ? savedIssues[item].trim() : "";
@@ -583,22 +596,33 @@
         }
       });
 
+      // איסוף המידות שנבחרו לצירוף לדוח
+      const selectedSizesList = allItems
+        .filter((item) => savedChecks[item] && savedSizes[item])
+        .map((item) => `${item} (${savedSizes[item]})`);
+
+      const sizesSummary = selectedSizesList.length > 0
+        ? `מידות: ${selectedSizesList.join(", ")}`
+        : "";
+
       const statusText = (missingList.length === 0 && wearAndTearList.length === 0)
         ? "תקין (הושלם 100%)"
         : `חוסרים: ${missingList.length} | בלאי: ${wearAndTearList.length}`;
 
+      const userNotes = document.getElementById("notes").value.trim();
+      const combinedNotes = [sizesSummary, userNotes].filter(Boolean).join(" | ");
+
       const payload = {
-        action: "equipment02",
+        action: "equipmentCheck",
         date: document.getElementById("checkDate").value,
         time: document.getElementById("checkTime").value,
         guardName: guardName,
-        weaponSerial: "-",
+        weaponSerial: savedWeaponSerial.trim() ? savedWeaponSerial.trim() : "-",
         status: statusText,
         missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
-        wearAndTear: wearAndTearList.length > 0 ? wearAndTearList.join(" | ") : "אין דיווח בלאי",
-        notes: document.getElementById("notes").value.trim()
+        notes: combinedNotes,
+        wearAndTear: wearAndTearList.length > 0 ? wearAndTearList.join(" | ") : "אין דיווח בלאי"
       };
-
 
       try {
         await fetch(SCRIPT_URL, {
@@ -613,12 +637,14 @@
         savedChecks = {};
         savedIssues = {};
         openIssueBoxes = {};
+        savedSizes = {};
         customItems = [];
+        savedWeaponSerial = "";
         document.getElementById("notes").value = "";
         renderChecklist();
 
         submitBtn.style.background = "#16a34a";
-        submitBtn.textContent = "✅ נשלח ונשמר הרשימה!";
+        submitBtn.textContent = "✅ נשלח ונשמרה הרשימה!";
       } catch (error) {
         console.error("שגיאה בשליחת הדוח:", error);
         submitBtn.style.background = "#dc2626";
@@ -631,6 +657,8 @@
         }, 2500);
       }
     }
+
+
 
     initDefaults();
   </script>
