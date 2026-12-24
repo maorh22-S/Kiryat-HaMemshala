@@ -449,61 +449,74 @@
     }
 
     async function submitReport() {
-      const SCRIPT_URL = "הדבק_כאן_את_כתובת_ה_WEB_APP_הקיימת_שלך";
+  const SCRIPT_URL = "הדבק_כאן_את_כתובת_ה_WEB_APP_הקיימת_שלך";
 
-      const guardName = document.getElementById("guardName").value.trim();
-      if (!guardName) {
-        alert("נא להזין שם מאבטח / אחמ\"ש לפני השליחה.");
-        return;
-      }
+  const guardName = document.getElementById("guardName").value.trim();
+  if (!guardName) {
+    document.getElementById("guardName").focus();
+    return;
+  }
 
-      const submitBtn = document.querySelector(".btn-submit");
-      const originalBtnText = submitBtn.textContent;
-      submitBtn.disabled = true;
-      submitBtn.textContent = "⏳ שולח נתונים ...";
+  const submitBtn = document.querySelector(".btn-submit");
+  const originalBtnText = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "⏳ שולח נתונים...";
 
-      // איסוף כל הפריטים מכל 3 הקבוצות יחד
-      const allItems = getAllItemsList();
-      const missingList = allItems.filter((item) => !savedChecks[item]);
+  const allItems = getAllItemsList();
+  const missingList = allItems.filter((item) => !savedChecks[item]);
 
-      const statusText = missingList.length === 0
-        ? "תקין (הושלם 100%)"
-        : `חסרים ${missingList.length} פריטים`;
+  const statusText = missingList.length === 0
+    ? "תקין (הושלם 100%)"
+    : `חסרים ${missingList.length} פריטים`;
 
-      const payload = {
-        action: "equipmentCheck",
-        date: document.getElementById("checkDate").value,
-        time: document.getElementById("checkTime").value,
-        guardName: guardName,
-        weaponSerial: savedWeaponSerial.trim() ? savedWeaponSerial.trim() : "-",
-        status: statusText,
-        missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
-        notes: document.getElementById("notes").value.trim()
-      };
+  const payload = {
+    action: "equipmentCheck",
+    date: document.getElementById("checkDate").value,
+    time: document.getElementById("checkTime").value,
+    guardName: guardName,
+    weaponSerial: savedWeaponSerial.trim() ? savedWeaponSerial.trim() : "-",
+    status: statusText,
+    missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
+    notes: document.getElementById("notes").value.trim()
+  };
 
-      try {
-        await fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify(payload)
-        });
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
 
-        savedChecks = {};
-        savedWeaponSerial = "";
-        customItems = [];
-        document.getElementById("notes").value = "";
-        renderChecklist();
-      } catch (error) {
-        console.error("שגיאה בשליחת הדוח:", error);
-        alert("❌ אירעה שגיאה בשליחת הדוח. בדוק את החיבור לאינטרנט ונסה שוב.");
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalBtnText;
-      }
-    }
+    // איפוס הטופס ללא חלון קופץ
+    savedChecks = {};
+    savedWeaponSerial = "";
+    customItems = [];
+    document.getElementById("notes").value = "";
+    renderChecklist();
+
+    // חיווי שקט על הכפתור עצמו
+    submitBtn.style.background = "#16a34a";
+    submitBtn.textContent = "✅ נשלח ונשמר הרשימה !";
+    setTimeout(() => {
+      submitBtn.style.background = "";
+      submitBtn.textContent = originalBtnText;
+      submitBtn.disabled = false;
+    }, 2500);
+  } catch (error) {
+    console.error("שגיאה בשליחת הדוח:", error);
+    submitBtn.style.background = "#dc2626";
+    submitBtn.textContent = "❌ שגיאה בשליחה, נסה שוב";
+    setTimeout(() => {
+      submitBtn.style.background = "";
+      submitBtn.textContent = originalBtnText;
+      submitBtn.disabled = false;
+    }, 3000);
+  }
+}
+
 
     initDefaults();
   </script>
