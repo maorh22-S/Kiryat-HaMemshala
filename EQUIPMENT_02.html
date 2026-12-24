@@ -306,14 +306,6 @@
         <label for="guardName">שם בודקת :</label>
         <input type="text" id="guardName" placeholder="הזן שם מלא" />
       </div>
-      <div class="field">
-        <label for="listType">בחר קבוצת ציוד:</label>
-        <select id="listType" onchange="renderChecklist()">
-          <option value="group1">קבוצה 1 (ביגוד בסיסי)</option>
-          <option value="group2">קבוצה 2 (חורף ונשק)</option>
-          <option value="all">כל הקבוצות יחד</option>
-        </select>
-      </div>
     </div>
 
     <div class="progress-box">
@@ -338,17 +330,14 @@
     <button type="button" class="btn-submit" onclick="submitReport()">📤 שלח ותעד בדיקת ציוד</button>
   </div>
       <script>
-    const EQUIPMENT_GROUPS = {
-      group1: [
+    const EQUIPMENT_GROUPS = [
         "4 מכנסים",
         "4 חולצה קצרה",
         "3 חולצה ארוכה",
         "4 גופיות ארוכות",
         "חגורה",
         "נעליים",
-        "ספארי"
-      ],
-      group2: [
+        "ספארי",
         "מעיל קולומביה",
         "מעיל חורף",
         "כובע פליס",
@@ -356,19 +345,23 @@
         "כפפות",
         "גופיה תרמית",
         "כובע זיהוי"
-      ]
-    };
+      ];
 
-    let savedChecks = {};
+        let savedChecks = {};
     let savedIssues = {}; // שומר את פירוט החוסר/בלאי לכל פריט
     let openIssueBoxes = {}; // שומר אילו תיבות פירוט פתוחות
+    let savedSizes = {}; // שומר את המידות שנבחרו (S / M / L)
     let customItems = [];
+    let savedWeaponSerial = "";
+
+    function needsSizeSelection(itemName) {
+      return ["חולצה", "מכנס", "גופי"].some((keyword) => itemName.includes(keyword));
+    }
 
     function getAllItemsList() {
       return [
-        ...EQUIPMENT_GROUPS.group1,
-        ...EQUIPMENT_GROUPS.group2,
-        ...customItems.map((item) => item.text)
+        ...EQUIPMENT_GROUPS,
+        ...customItems
       ];
     }
 
@@ -380,26 +373,16 @@
     }
 
     function renderChecklist() {
-      const selectedType = document.getElementById("listType").value;
       const listEl = document.getElementById("checklist");
       listEl.innerHTML = "";
 
-      let itemsToRender = [];
-      if (selectedType === "all") {
-        itemsToRender = getAllItemsList();
-      } else {
-        const groupCustom = customItems
-          .filter((item) => item.group === selectedType || item.group === "all")
-          .map((item) => item.text);
-        itemsToRender = [...(EQUIPMENT_GROUPS[selectedType] || []), ...groupCustom];
-      }
-
-      itemsToRender.forEach((itemText) => {
+      getAllItemsList().forEach((itemText) => {
         appendChecklistItem(itemText);
       });
 
       updateProgress();
     }
+
 
     function appendChecklistItem(text) {
       const listEl = document.getElementById("checklist");
