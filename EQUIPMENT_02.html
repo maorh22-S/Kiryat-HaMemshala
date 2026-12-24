@@ -541,26 +541,23 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "⏳ שולח נתונים...";
 
-      const allItems = getAllItemsList();
+            const allItems = getAllItemsList();
 
-      // איסוף פריטים שלא סומנו כתקין + צירוף פירוט החוסר/בלאי אם נכתב
-      const missingOrDamagedList = [];
+      // 1. רק פריטים שלא סומנו ב-V
+      const missingList = allItems.filter((item) => !savedChecks[item]);
+
+      // 2. רק פירוטי חוסר/בלאי שהעובד הקליד בתיבות
+      const wearAndTearList = [];
       allItems.forEach((item) => {
-        const isChecked = Boolean(savedChecks[item]);
         const issueNote = savedIssues[item] ? savedIssues[item].trim() : "";
-
-        if (!isChecked && issueNote) {
-          missingOrDamagedList.push(`${item} (${issueNote})`);
-        } else if (!isChecked) {
-          missingOrDamagedList.push(item);
-        } else if (isChecked && issueNote) {
-          missingOrDamagedList.push(`${item} [בלאי: ${issueNote}]`);
+        if (issueNote) {
+          wearAndTearList.push(`${item}: ${issueNote}`);
         }
       });
 
-      const statusText = missingOrDamagedList.length === 0
+      const statusText = (missingList.length === 0 && wearAndTearList.length === 0)
         ? "תקין (הושלם 100%)"
-        : `חוסרים / בלאי (${missingOrDamagedList.length} פריטים)`;
+        : `חוסרים: ${missingList.length} | בלאי: ${wearAndTearList.length}`;
 
       const payload = {
         action: "equipment02",
@@ -569,9 +566,11 @@
         guardName: guardName,
         weaponSerial: "-",
         status: statusText,
-        missingItems: missingOrDamagedList.length > 0 ? missingOrDamagedList.join(" | ") : "אין חוסרים",
+        missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
+        wearAndTear: wearAndTearList.length > 0 ? wearAndTearList.join(" | ") : "אין דיווח בלאי",
         notes: document.getElementById("notes").value.trim()
       };
+
 
       try {
         await fetch(SCRIPT_URL, {
