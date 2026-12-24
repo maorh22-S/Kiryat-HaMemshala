@@ -365,175 +365,19 @@
     let openIssueBoxes = {}; // שומר אילו תיבות פירוט פתוחות
     let customItems = [];
 
-    function getAllItemsList() {
+        function getAllItemsList() {
       return [
-        ...EQUIPMENT_GROUPS.group1,
-        ...EQUIPMENT_GROUPS.group2,
-        ...EQUIPMENT_GROUPS.group3,
+        ...(EQUIPMENT_GROUPS.group1 || []),
+        ...(EQUIPMENT_GROUPS.group2 || []),
+        ...(EQUIPMENT_GROUPS.group3 || []),
         ...customItems.map((item) => item.text)
       ];
     }
 
-    function initDefaults() {
-      const now = new Date();
-      document.getElementById("checkDate").value = now.toISOString().split("T")[0];
-      document.getElementById("checkTime").value = now.toTimeString().slice(0, 5);
-      renderChecklist();
-    }
-
-    function renderChecklist() {
-      const selectedType = document.getElementById("listType").value;
-      const listEl = document.getElementById("checklist");
-      listEl.innerHTML = "";
-
-      let itemsToRender = [];
-      if (selectedType === "all") {
-        itemsToRender = getAllItemsList();
-      } else {
-        const groupCustom = customItems
-          .filter((item) => item.group === selectedType || item.group === "all")
-          .map((item) => item.text);
-        itemsToRender = [...EQUIPMENT_GROUPS[selectedType], ...groupCustom];
-      }
-
-      itemsToRender.forEach((itemText) => {
-        appendChecklistItem(itemText);
-      });
-
-      updateProgress();
-    }
-
-    function appendChecklistItem(text) {
-      const listEl = document.getElementById("checklist");
-      const li = document.createElement("li");
-
-      // שורה עליונה: תיבת סימון, שם הפריט וכפתור חוסר/בלאי
-      const topRow = document.createElement("div");
-      topRow.className = "item-row-top";
-
-      const mainDiv = document.createElement("div");
-      mainDiv.className = "item-main";
-
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = Boolean(savedChecks[text]);
-      if (checkbox.checked) {
-        li.classList.add("checked");
-      }
-
-      const span = document.createElement("span");
-      span.className = "item-label";
-      span.textContent = text;
-
-      mainDiv.appendChild(checkbox);
-      mainDiv.appendChild(span);
-
-      // כפתור פתיחת שורת חוסר/בלאי
-      const issueBtn = document.createElement("button");
-      issueBtn.type = "button";
-      issueBtn.className = "btn-issue";
-      issueBtn.textContent = "חוסר / בלאי";
-
-      const hasSavedIssue = Boolean(savedIssues[text] && savedIssues[text].trim() !== "");
-      const isBoxOpen = Boolean(openIssueBoxes[text]) || hasSavedIssue;
-      if (isBoxOpen) {
-        issueBtn.classList.add("active");
-      }
-
-      topRow.appendChild(mainDiv);
-      topRow.appendChild(issueBtn);
-      li.appendChild(topRow);
-
-      // שורה נפתחת מתחת לפריט
-      const issueBox = document.createElement("div");
-      issueBox.className = "issue-box" + (isBoxOpen ? " open" : "");
-
-      const issueInput = document.createElement("input");
-      issueInput.type = "text";
-      issueInput.className = "issue-input";
-      issueInput.placeholder = "פרט מה חסר / בלאי לך";
-      issueInput.value = savedIssues[text] || "";
-
-      issueInput.addEventListener("click", (e) => e.stopPropagation());
-      issueInput.addEventListener("input", (e) => {
-        savedIssues[text] = e.target.value;
-      });
-
-      issueBox.appendChild(issueInput);
-      li.appendChild(issueBox);
-
-      // לחיצה על כפתור חוסר / בלאי
-      issueBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const willOpen = !issueBox.classList.contains("open");
-        issueBox.classList.toggle("open", willOpen);
-        issueBtn.classList.toggle("active", willOpen);
-        openIssueBoxes[text] = willOpen;
-        if (willOpen) {
-          issueInput.focus();
-        }
-      });
-
-      // סימון הפריט כתקין
-      const toggleState = (isChecked) => {
-        savedChecks[text] = isChecked;
-        li.classList.toggle("checked", isChecked);
-        updateProgress();
-      };
-
-      checkbox.addEventListener("change", () => {
-        toggleState(checkbox.checked);
-      });
-
-      topRow.addEventListener("click", (e) => {
-        if (e.target !== checkbox && e.target !== issueBtn) {
-          checkbox.checked = !checkbox.checked;
-          toggleState(checkbox.checked);
-        }
-      });
-
-      listEl.appendChild(li);
-    }
-
-    function addCustomItem() {
-      const input = document.getElementById("newItemInput");
-      const text = input.value.trim();
-      if (!text) return;
-
-      const selectedType = document.getElementById("listType").value;
-      customItems.push({ group: selectedType, text });
-      appendChecklistItem(text);
-      input.value = "";
-      updateProgress();
-    }
-
-    function updateProgress() {
-      const allItems = getAllItemsList();
-      const totalAll = allItems.length;
-      const checkedAll = allItems.filter((item) => Boolean(savedChecks[item])).length;
-      const percentAll = totalAll === 0 ? 0 : Math.round((checkedAll / totalAll) * 100);
-
-      const visibleCheckboxes = document.querySelectorAll("#checklist input[type='checkbox']");
-      const totalVisible = visibleCheckboxes.length;
-      const checkedVisible = Array.from(visibleCheckboxes).filter((cb) => cb.checked).length;
-
-      const selectedType = document.getElementById("listType").value;
-      if (selectedType === "all") {
-        document.getElementById("progressText").textContent =
-          `סה"כ: ${checkedAll} מתוך ${totalAll} פריטים נבדקו (${percentAll}%)`;
-      } else {
-        document.getElementById("progressText").textContent =
-          `בקבוצה זו: ${checkedVisible}/${totalVisible} | סה"כ כללי: ${checkedAll} מתוך ${totalAll} (${percentAll}%)`;
-      }
-
-      document.getElementById("progressBar").style.width = `${percentAll}%`;
-    }
-
-
     async function submitReport() {
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
+      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
 
- const guardName = document.getElementById("guardName").value.trim();
+      const guardName = document.getElementById("guardName").value.trim();
       if (!guardName) {
         document.getElementById("guardName").focus();
         return;
@@ -546,24 +390,21 @@
 
       const allItems = getAllItemsList();
 
-      // איסוף פריטים שלא סומנו כתקין + צירוף פירוט החוסר/בלאי אם נכתב
-      const missingOrDamagedList = [];
-      allItems.forEach((item) => {
-        const isChecked = Boolean(savedChecks[item]);
-        const issueNote = savedIssues[item] ? savedIssues[item].trim() : "";
+      // 1. פריטים שלא סומנו ב-V
+      const missingList = allItems.filter((item) => !savedChecks[item]);
 
-        if (!isChecked && issueNote) {
-          missingOrDamagedList.push(`${item} (${issueNote})`);
-        } else if (!isChecked) {
-          missingOrDamagedList.push(item);
-        } else if (isChecked && issueNote) {
-          missingOrDamagedList.push(`${item} [בלאי: ${issueNote}]`);
+      // 2. פירוט חוסר/בלאי שהעובד הקליד בתיבות
+      const wearAndTearList = [];
+      allItems.forEach((item) => {
+        const issueNote = savedIssues[item] ? savedIssues[item].trim() : "";
+        if (issueNote) {
+          wearAndTearList.push(`${item}: ${issueNote}`);
         }
       });
 
-      const statusText = missingOrDamagedList.length === 0
+      const statusText = (missingList.length === 0 && wearAndTearList.length === 0)
         ? "תקין (הושלם 100%)"
-        : `חוסרים / בלאי (${missingOrDamagedList.length} פריטים)`;
+        : `חוסרים: ${missingList.length} | בלאי: ${wearAndTearList.length}`;
 
       const payload = {
         action: "equipment02",
@@ -572,8 +413,9 @@
         guardName: guardName,
         weaponSerial: "-",
         status: statusText,
-        missingItems: missingOrDamagedList.length > 0 ? missingOrDamagedList.join(" | ") : "אין חוסרים",
-        notes: document.getElementById("notes").value.trim()
+        missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
+        notes: document.getElementById("notes").value.trim(),
+        wearAndTear: wearAndTearList.length > 0 ? wearAndTearList.join(" | ") : "אין דיווח בלאי"
       };
 
       try {
@@ -594,7 +436,7 @@
         renderChecklist();
 
         submitBtn.style.background = "#16a34a";
-        submitBtn.textContent = "✅ נשלח ונשמר הרשימה!";
+        submitBtn.textContent = "✅ נשלח ונשמרה הרשימה!";
       } catch (error) {
         console.error("שגיאה בשליחת הדוח:", error);
         submitBtn.style.background = "#dc2626";
@@ -607,6 +449,7 @@
         }, 2500);
       }
     }
+
 
     initDefaults();
   </script>
