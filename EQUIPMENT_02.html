@@ -360,7 +360,7 @@
         "כובע זיהוי"
       ];
 
-        let savedChecks = {};
+    let savedChecks = {};
     let savedIssues = {}; // שומר את פירוט החוסר/בלאי לכל פריט
     let openIssueBoxes = {}; // שומר אילו תיבות פירוט פתוחות
     let savedSizes = {}; // שומר את המידות שנבחרו (S / M / L)
@@ -378,20 +378,25 @@
       ];
     }
 
-    function initDefaults() {
-      const now = new Date();
-      document.getElementById("checkDate").value = now.toISOString().split("T")[0];
-      document.getElementById("checkTime").value = now.toTimeString().slice(0, 5);
-      renderChecklist();
-    }
-
     function renderChecklist() {
+      const selectedType = document.getElementById("listType").value;
       const listEl = document.getElementById("checklist");
       listEl.innerHTML = "";
 
-      getAllItemsList().forEach((itemText) => {
+      let itemsToRender = [];
+      if (selectedType === "all") {
+        itemsToRender = getAllItemsList();
+      } else {
+        const groupCustom = customItems
+          .filter((item) => item.group === selectedType || item.group === "all")
+          .map((item) => item.text);
+        itemsToRender = [...(EQUIPMENT_GROUPS[selectedType] || []), ...groupCustom];
+      }
+
+      itemsToRender.forEach((itemText) => {
         appendChecklistItem(itemText);
       });
+
 
       updateProgress();
     }
