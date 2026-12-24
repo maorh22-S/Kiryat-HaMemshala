@@ -425,6 +425,38 @@
       topRow.appendChild(issueBtn);
       li.appendChild(topRow);
 
+      
+      // שורת בחירת מידה (נפתחת אוטומטית כשהפריט מסומן ב-V והוא חולצה/מכנס/גופיה)
+      const hasSize = needsSizeSelection(text);
+      let sizeBox = null;
+      if (hasSize) {
+        sizeBox = document.createElement("div");
+        sizeBox.className = "size-box" + (checkbox.checked ? " open" : "");
+        sizeBox.addEventListener("click", (e) => e.stopPropagation());
+
+        const sizeLabel = document.createElement("span");
+        sizeLabel.textContent = "בחר מידה:";
+        sizeBox.appendChild(sizeLabel);
+
+        ["S", "M", "L"].forEach((sz) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "size-btn" + (savedSizes[text] === sz ? " selected" : "");
+          btn.textContent = sz;
+
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            savedSizes[text] = sz;
+            sizeBox.querySelectorAll(".size-btn").forEach((b) => b.classList.remove("selected"));
+            btn.classList.add("selected");
+          });
+
+          sizeBox.appendChild(btn);
+        });
+
+        li.appendChild(sizeBox);
+      }
+
       // שורה נפתחת מתחת לפריט
       const issueBox = document.createElement("div");
       issueBox.className = "issue-box" + (isBoxOpen ? " open" : "");
