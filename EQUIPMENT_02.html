@@ -411,7 +411,7 @@
       document.getElementById("progressBar").style.width = `${percentAll}%`;
     }
 
-    async function submitReport() {
+  async function submitReport() {
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
 
   const guardName = document.getElementById("guardName").value.trim();
@@ -437,7 +437,7 @@
     date: document.getElementById("checkDate").value,
     time: document.getElementById("checkTime").value,
     guardName: guardName,
-    weaponSerial: savedWeaponSerial.trim() ? savedWeaponSerial.trim() : "-",
+    weaponSerial: "-",
     status: statusText,
     missingItems: missingList.length > 0 ? missingList.join(", ") : "אין חוסרים",
     notes: document.getElementById("notes").value.trim()
@@ -455,28 +455,23 @@
 
     // איפוס הטופס ללא חלון קופץ
     savedChecks = {};
-    savedWeaponSerial = "";
     customItems = [];
     document.getElementById("notes").value = "";
     renderChecklist();
 
     // חיווי שקט על הכפתור עצמו
     submitBtn.style.background = "#16a34a";
-    submitBtn.textContent = "✅ נשלח ונשמר הרשימה !";
+    submitBtn.textContent = "✅ נשלח ונשמר הרשימה!";
+  } catch (error) {
+    console.error("שגיאה בשליחת הדוח:", error);
+    submitBtn.style.background = "#dc2626";
+    submitBtn.textContent = "❌ שגיאה בשליחה, נסה שוב";
+  } finally {
     setTimeout(() => {
       submitBtn.style.background = "";
       submitBtn.textContent = originalBtnText;
       submitBtn.disabled = false;
     }, 2500);
-  } catch (error) {
-    console.error("שגיאה בשליחת הדוח:", error);
-    submitBtn.style.background = "#dc2626";
-    submitBtn.textContent = "❌ שגיאה בשליחה, נסה שוב";
-    setTimeout(() => {
-      submitBtn.style.background = "";
-      submitBtn.textContent = originalBtnText;
-      submitBtn.disabled = false;
-    }, 3000);
   }
 }
 
