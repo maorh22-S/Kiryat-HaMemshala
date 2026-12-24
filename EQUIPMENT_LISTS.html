@@ -402,8 +402,47 @@
     let customItems = [];
     let savedWeaponSerial = "";
 
-    function needsSizeSelection(itemName) {
+       function needsSizeSelection(itemName) {
       return ["חולצה", "מכנס", "גופי"].some((keyword) => itemName.includes(keyword));
+    }
+
+    function getAllItemsList() {
+      return [
+        ...(EQUIPMENT_GROUPS.group1 || []),
+        ...(EQUIPMENT_GROUPS.group2 || []),
+        ...(EQUIPMENT_GROUPS.group3 || []),
+        ...customItems.map((item) => item.text)
+      ];
+    }
+
+
+    function initDefaults() {
+      const now = new Date();
+      document.getElementById("checkDate").value = now.toISOString().split("T")[0];
+      document.getElementById("checkTime").value = now.toTimeString().slice(0, 5);
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      const selectedType = document.getElementById("listType").value;
+      const listEl = document.getElementById("checklist");
+      listEl.innerHTML = "";
+
+      let itemsToRender = [];
+      if (selectedType === "all") {
+        itemsToRender = getAllItemsList();
+      } else {
+        const groupCustom = customItems
+          .filter((item) => item.group === selectedType || item.group === "all")
+          .map((item) => item.text);
+        itemsToRender = [...(EQUIPMENT_GROUPS[selectedType] || []), ...groupCustom];
+      }
+
+      itemsToRender.forEach((itemText) => {
+        appendChecklistItem(itemText);
+      });
+
+      updateProgress();
     }
 
     function appendChecklistItem(text) {
@@ -584,7 +623,7 @@
     async function submitReport() {
       const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
 
-            const guardName = document.getElementById("guardName").value.trim();
+    const guardName = document.getElementById("guardName").value.trim();
       if (!guardName) {
         document.getElementById("guardName").focus();
         return;
