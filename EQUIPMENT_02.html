@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>בדיקת ציוד אישי - מערכת ביטחון</title>
+  <title>בדיקת ציוד אישי ואימון - מערכת ביטחון</title>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -47,80 +47,46 @@
       border-bottom: 1px solid var(--border);
       font-size: 0.9rem;
     }
+        .size-box {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .size-box.open {
+      display: flex;
+    }
+
+    .size-btn {
+      padding: 4px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .size-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .size-btn.selected {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
 
     .back-link {
       text-decoration: none;
       color: var(--primary);
       font-weight: 600;
     }
-        .checklist li {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #f8fafc;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .item-row-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-    }
-
-    .btn-issue {
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s;
-    }
-
-    .btn-issue:hover {
-      background: #fee2e2;
-    }
-
-    .btn-issue.active {
-      background: #dc2626;
-      color: #ffffff;
-      border-color: #dc2626;
-    }
-
-    .issue-box {
-      display: none;
-      width: 100%;
-      padding-top: 6px;
-      border-top: 1px dashed #cbd5e1;
-    }
-
-    .issue-box.open {
-      display: block;
-    }
-
-    .issue-input {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #fca5a5;
-      border-radius: 6px;
-      background: #ffffff;
-      font-size: 0.92rem;
-    }
-
-    .issue-input:focus {
-      outline: none;
-      border-color: #dc2626;
-    }
-
 
     .org-title {
       color: var(--muted);
@@ -192,20 +158,10 @@
       transition: width 0.25s ease;
     }
 
-    .checklist {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 16px 0;
+        .checklist li {
       display: flex;
       flex-direction: column;
       gap: 8px;
-    }
-
-    .checklist li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -213,6 +169,63 @@
       cursor: pointer;
       transition: background 0.15s;
     }
+
+    .item-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn-issue {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .btn-issue:hover {
+      background: #fee2e2;
+    }
+
+    .btn-issue.active {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+
+    .issue-box {
+      display: none;
+      width: 100%;
+      padding-top: 6px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .issue-box.open {
+      display: block;
+    }
+
+    .issue-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 0.92rem;
+    }
+
+    .issue-input:focus {
+      outline: none;
+      border-color: #dc2626;
+    }
+
 
     .item-main {
       display: flex;
