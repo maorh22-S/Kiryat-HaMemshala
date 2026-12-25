@@ -393,7 +393,8 @@ function generateRowReport(btn) {
         </div>
     `;
 
-    // הכנת טקסט נקי להעתקה לוואטסאפ
+       // הכנת טקסט נקי להעתקה לוואטסאפ
+    const nl = String.fromCharCode(10);
     currentWhatsAppText = [
         `📋 *דוח סיכום הדרכה - קריית ממשלה מחוזית י-ם*`,
         `📅 *תאריך:* ${dateVal}`,
@@ -401,9 +402,10 @@ function generateRowReport(btn) {
         `🎓 *נושא ההדרכה:* ${topicVal}`,
         `👤 *מעביר ההדרכה:* ${instructorVal}`,
         `👥 *סה"כ משתתפים (${participantsList.length}):*`,
-        participantsList.length > 0 ? participantsList.map((p, i) => `${i + 1}. ${p}`).join('\n') : 'לא רשומים משתתפים',
-        notesVal && notesVal !== '-' ? `\n📝 *הערות:*\n${notesVal}` : ''
-    ].filter(Boolean).join('\n');
+        participantsList.length > 0 ? participantsList.map((p, i) => `${i + 1}. ${p}`).join(nl) : 'לא רשומים משתתפים',
+        notesVal && notesVal !== '-' ? `${nl}📝 *הערות:*${nl}${notesVal}` : ''
+    ].filter(Boolean).join(nl);
+
 
     document.getElementById('reportModal').style.display = 'flex';
 }
