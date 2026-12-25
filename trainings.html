@@ -68,6 +68,20 @@
             justify-content: space-between;
             align-items: center;
         }
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 9999; align-items: center; justify-content: center; padding: 15px; }
+        .modal-content { background: #ffffff; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; border-radius: 12px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); border: 2px solid #0f172a; }
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 15px; }
+        .report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: right; }
+        .report-table th { background: #f1f5f9; color: #0f172a; width: 150px; font-weight: bold; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        @media print {
+            body * { visibility: hidden; }
+            #reportModal, #reportModal * { visibility: visible; }
+            #reportModal { position: absolute; left: 0; top: 0; background: white; padding: 0; }
+            .modal-content { box-shadow: none; border: none; max-width: 100%; max-height: none; }
+            .no-print { display: none !important; }
+        }
+
         .row { display: flex; gap: 15px; margin-bottom: 18px; flex-wrap: wrap; }
         .form-group { flex: 1; min-width: 150px; margin-bottom: 18px; }
         .row .form-group { margin-bottom: 0; }
@@ -230,14 +244,25 @@
         
 
 <!-- תיבת תצוגה מקדימה לדוח המסכם -->
-<div id="summaryReportBox" style="display:none; margin-top: 15px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px;">
-    <h4 style="margin-top: 0; color: #0b2239;">📋 תצוגה מקדימה לדוח מסכם:</h4>
-    <textarea id="summaryReportText" rows="9" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 14px; box-sizing: border-box;"></textarea>
-    <div style="display: flex; gap: 10px; margin-top: 10px;">
-        <button type="button" onclick="copyReportToClipboard()" style="flex: 1; background: #15803d; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer;">📋 העתק לוואטסאפ</button>
-        <button type="button" onclick="printTrainingReport()" style="flex: 1; background: #0b2239; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer;">🖨️ הדפס / שמור כ-PDF</button>
+<!-- חלון תצוגה רשמי לדוח הדרכה -->
+<div id="reportModal" class="modal-overlay" onclick="if(event.target === this) closeReportModal()">
+    <div class="modal-content">
+        <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px;">
+            <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
+            <div style="font-size: 18px; font-weight: bold; color: #0f172a;">קריית הממשלה המחוזית י-ם – מערך הביטחון</div>
+            <h2 id="modalTrainingTitle" style="margin: 10px 0 0 0; color: #0369a1; font-size: 20px;">דוח סיכום הדרכה</h2>
+        </div>
+
+        <div id="modalReportBody" style="margin-top: 15px;"></div>
+
+        <div class="modal-actions no-print">
+            <button type="button" onclick="copyModalReportToWhatsApp()" style="flex: 1; background: #15803d; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: bold; cursor: pointer;">📋 העתק לוואטסאפ</button>
+            <button type="button" onclick="window.print()" style="flex: 1; background: #0f172a; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: bold; cursor: pointer;">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" onclick="closeReportModal()" style="background: #e2e8f0; color: #0f172a; border: none; padding: 11px 16px; border-radius: 8px; font-weight: bold; cursor: pointer;">✕ סגור</button>
+        </div>
     </div>
 </div>
+
 
     </form>
 
@@ -329,13 +354,13 @@ function addCustomParticipant() {
 
 
 // 2. הפקת דוח מסכם מתוך נתוני הטופס והמשתתפים שסומנו
+let currentWhatsAppText = "";
+
 function generateRowReport(btn) {
     const tr = btn.closest('tr');
     if (!tr) return;
     const cells = tr.querySelectorAll('td');
 
-    // קריאת הנתונים ישירות מהתאים של השורה בטבלה:
-    // 0: תאריך, 1: שעות, 2: נושא, 3: מעביר, 4: משתתפים, 5: הערות
     const dateVal = cells[0].innerText.trim();
     const hoursVal = cells[1].innerText.trim();
     const topicVal = cells[2].innerText.trim();
@@ -343,55 +368,59 @@ function generateRowReport(btn) {
     const rawParticipants = cells[4].innerText.trim();
     const notesVal = cells[5].innerText.trim();
 
-    // פיצול רשימת המשתתפים לפי פסיק לרשימה ממוספרת
     const participantsList = rawParticipants
         ? rawParticipants.split(',').map(p => p.trim()).filter(Boolean)
         : [];
 
-    const report = [
-        `📋 *דוח סיכום הדרכה - מערך הביטחון*`,
+    // עדכון כותרת המשנה במודאל לנושא ההדרכה
+    document.getElementById('modalTrainingTitle').innerText = `דוח סיכום הדרכה: ${topicVal}`;
+
+    // בניית הטבלה הרשמית בתוך החלון הצף
+    const participantsHtml = participantsList.length > 0
+        ? `<ol style="margin: 0; padding-right: 20px; columns: 2;">${participantsList.map(p => `<li style="margin-bottom: 4px;">${p}</li>`).join('')}</ol>`
+        : 'לא רשומים משתתפים';
+
+    document.getElementById('modalReportBody').innerHTML = `
+        <table class="report-table">
+            <tr><th>תאריך ההדרכה:</th><td>${dateVal}</td></tr>
+            <tr><th>שעות:</th><td style="direction: ltr; text-align: right;">${hoursVal}</td></tr>
+            <tr><th>נושא ההדרכה:</th><td><strong>${topicVal}</strong></td></tr>
+            <tr><th>מעביר ההדרכה:</th><td>${instructorVal}</td></tr>
+            <tr><th>סה"כ משתתפים:</th><td><strong>${participantsList.length} עובדים</strong></td></tr>
+            <tr><th>רשימת נוכחים:</th><td>${participantsHtml}</td></tr>
+            <tr><th>הערות ודגשים:</th><td>${notesVal || '-'}</td></tr>
+        </table>
+        <div style="margin-top: 25px; display: flex; justify-content: space-between; font-size: 14px; color: #334155; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
+            <div><strong>שם המעביר:</strong> ${instructorVal}</div>
+            <div><strong>חתימה:</strong> ___________________</div>
+        </div>
+    `;
+
+    // הכנת טקסט נקי להעתקה לוואטסאפ
+    currentWhatsAppText = [
+        `📋 *דוח סיכום הדרכה - קריית ממשלה מחוזית י-ם*`,
         `📅 *תאריך:* ${dateVal}`,
         `⏰ *שעות:* ${hoursVal}`,
         `🎓 *נושא ההדרכה:* ${topicVal}`,
         `👤 *מעביר ההדרכה:* ${instructorVal}`,
         `👥 *סה"כ משתתפים (${participantsList.length}):*`,
         participantsList.length > 0 ? participantsList.map((p, i) => `${i + 1}. ${p}`).join('\n') : 'לא רשומים משתתפים',
-        notesVal && notesVal !== '-' ? `\n📝 *הערות ודגשים:*\n${notesVal}` : ''
+        notesVal && notesVal !== '-' ? `\n📝 *הערות:*\n${notesVal}` : ''
     ].filter(Boolean).join('\n');
 
-    const box = document.getElementById('summaryReportBox');
-    document.getElementById('summaryReportText').value = report;
-    box.style.display = 'block';
-    box.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('reportModal').style.display = 'flex';
 }
 
+function closeReportModal() {
+    document.getElementById('reportModal').style.display = 'none';
+}
 
-// 3. העתקת הדוח ללוח (לוואטסאפ)
-function copyReportToClipboard() {
-    const textarea = document.getElementById('summaryReportText');
-    textarea.select();
-    navigator.clipboard.writeText(textarea.value).then(() => {
+function copyModalReportToWhatsApp() {
+    navigator.clipboard.writeText(currentWhatsAppText).then(() => {
         alert("הדוח הועתק! כעת ניתן להדביק אותו בוואטסאפ.");
     });
 }
 
-// 4. פתיחת חלון הדפסה נקי לדוח (לשמירה כ-PDF)
-function printTrainingReport() {
-    const content = document.getElementById('summaryReportText').value.replace(/\*/g, '').replace(/\n/g, '<br>');
-    const win = window.open('', '_blank');
-    win.document.write(`
-        <html dir="rtl" lang="he">
-        <head><title>דוח סיכום הדרכה</title></head>
-        <body style="font-family: system-ui, sans-serif; padding: 30px; line-height: 1.8; font-size: 16px;">
-            <div style="border: 2px solid #0b2239; padding: 24px; border-radius: 10px;">
-                ${content}
-            </div>
-            <script>window.onload = function() { window.print(); };<\/script>
-        </body>
-        </html>
-    `);
-    win.document.close();
-}
 
     function populateTopics(topics) {
         const datalist = document.getElementById('topicsDatalist');
