@@ -324,16 +324,6 @@ function addCustomParticipant() {
     if (typeof updateSelectedCount === 'function') updateSelectedCount();
 }
 
-    // חיפוש מיכל תיבות הסימון של העובדים בדף
-    const container = document.querySelector('#workersList, #employeesContainer, .workers-grid, [id*="worker"], [id*="employee"]');
-    
-    if (container) {
-        const label = document.createElement('label');
-        label.style.cssText = "display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; padding: 6px 10px; border-radius: 6px; border: 1px solid #7dd3fc; cursor: pointer; font-weight: 600;";
-        label.innerHTML = `<input type="checkbox" value="${name}" checked onchange="if(typeof updateSelectedCount === 'function') updateSelectedCount();"> <span>${name}</span>`;
-        container.appendChild(label);
-    }
-
     input.value = '';
     if (typeof updateSelectedCount === 'function') updateSelectedCount();
 }
