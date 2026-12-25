@@ -227,9 +227,7 @@
         <div class="actions-row">
             <button type="submit" id="submitBtn" class="submit-btn">📤 שמור ותעד הדרכה </button>
         </div>
-        <button type="button" onclick="generateTrainingSummaryReport()" style="background-color: #0284c7; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; width: 100%;">
-    📄 הפק דוח מסכם להדרכה (העתקה / הדפסה)
-</button>
+        
 
 <!-- תיבת תצוגה מקדימה לדוח המסכם -->
 <div id="summaryReportBox" style="display:none; margin-top: 15px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px;">
@@ -314,6 +312,18 @@ function addCustomParticipant() {
     const name = input.value.trim();
     if (!name) return;
 
+    const grid = document.getElementById('empGrid');
+    if (grid) {
+        const label = document.createElement('label');
+        label.className = 'emp-item';
+        label.innerHTML = `<input type="checkbox" value="${name}" checked onchange="if(typeof updateSelectedCount === 'function') updateSelectedCount();"> <span>${name}</span>`;
+        grid.appendChild(label);
+    }
+
+    input.value = '';
+    if (typeof updateSelectedCount === 'function') updateSelectedCount();
+}
+
     // חיפוש מיכל תיבות הסימון של העובדים בדף
     const container = document.querySelector('#workersList, #employeesContainer, .workers-grid, [id*="worker"], [id*="employee"]');
     
@@ -329,45 +339,42 @@ function addCustomParticipant() {
 }
 
 // 2. הפקת דוח מסכם מתוך נתוני הטופס והמשתתפים שסומנו
-function generateTrainingSummaryReport() {
-    const inputs = Array.from(document.querySelectorAll('input, select, textarea'));
-    
-    // שליפת ערכים מתוך הטופס בצורה גמישה
-    const dateVal = (document.querySelector('input[type="date"]') || {}).value || 'לא צוין';
-    const timeInputs = Array.from(document.querySelectorAll('input[type="time"]'));
-    const startTime = timeInputs[0] ? timeInputs[0].value : '';
-    const endTime = timeInputs[1] ? timeInputs[1].value : '';
-    
-    const textInputs = Array.from(document.querySelectorAll('input[type="text"]:not(#newParticipantInput)'));
-    const topic = textInputs[0] ? textInputs[0].value.trim() : 'לא צוין';
-    const instructor = textInputs[1] ? textInputs[1].value.trim() : 'לא צוין';
-    
-    const notesEl = document.querySelector('textarea:not(#summaryReportText)');
-    const notes = notesEl ? notesEl.value.trim() : '';
+function generateRowReport(btn) {
+    const tr = btn.closest('tr');
+    if (!tr) return;
+    const cells = tr.querySelectorAll('td');
 
-    // איסוף כל המשתתפים שסומנו ב-V (כולל אלו שהוספו ידנית)
-    const checkedBoxes = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'));
-    const participants = checkedBoxes.map(cb => {
-        if (cb.value && cb.value !== 'on') return cb.value.trim();
-        const parentLabel = cb.closest('label');
-        return parentLabel ? parentLabel.innerText.trim() : '';
-    }).filter(Boolean);
+    // קריאת הנתונים ישירות מהתאים של השורה בטבלה:
+    // 0: תאריך, 1: שעות, 2: נושא, 3: מעביר, 4: משתתפים, 5: הערות
+    const dateVal = cells[0].innerText.trim();
+    const hoursVal = cells[1].innerText.trim();
+    const topicVal = cells[2].innerText.trim();
+    const instructorVal = cells[3].innerText.trim();
+    const rawParticipants = cells[4].innerText.trim();
+    const notesVal = cells[5].innerText.trim();
+
+    // פיצול רשימת המשתתפים לפי פסיק לרשימה ממוספרת
+    const participantsList = rawParticipants
+        ? rawParticipants.split(',').map(p => p.trim()).filter(Boolean)
+        : [];
 
     const report = [
         `📋 *דוח סיכום הדרכה - מערך הביטחון*`,
         `📅 *תאריך:* ${dateVal}`,
-        `⏰ *שעות:* ${startTime} - ${endTime}`,
-        `🎓 *נושא ההדרכה:* ${topic}`,
-        `👤 *מעביר ההדרכה:* ${instructor}`,
-        `👥 *סה"כ משתתפים (${participants.length}):*`,
-        participants.length > 0 ? participants.map((p, i) => `${i + 1}. ${p}`).join('\n') : 'לא סומנו משתתפים',
-        notes ? `\n📝 *הערות ודגשים:*\n${notes}` : ''
+        `⏰ *שעות:* ${hoursVal}`,
+        `🎓 *נושא ההדרכה:* ${topicVal}`,
+        `👤 *מעביר ההדרכה:* ${instructorVal}`,
+        `👥 *סה"כ משתתפים (${participantsList.length}):*`,
+        participantsList.length > 0 ? participantsList.map((p, i) => `${i + 1}. ${p}`).join('\n') : 'לא רשומים משתתפים',
+        notesVal && notesVal !== '-' ? `\n📝 *הערות ודגשים:*\n${notesVal}` : ''
     ].filter(Boolean).join('\n');
 
+    const box = document.getElementById('summaryReportBox');
     document.getElementById('summaryReportText').value = report;
-    document.getElementById('summaryReportBox').style.display = 'block';
-    document.getElementById('summaryReportBox').scrollIntoView({ behavior: 'smooth' });
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
 }
+
 
 // 3. העתקת הדוח ללוח (לוואטסאפ)
 function copyReportToClipboard() {
@@ -495,6 +502,8 @@ function printTrainingReport() {
                 <td>${t.participants}</td>
                 <td>${t.notes || '-'}</td>
                 <td><button type="button" class="edit-row-btn" onclick="startEdit(allTrainings[${t._origIdx}])">✏️ ערוך</button></td>
+                <button type="button" onclick="generateRowReport(this)" style="background-color: #15803d; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-right: 5px;">📄 דוח</button>
+
             `;
             tbody.appendChild(tr);
         });
