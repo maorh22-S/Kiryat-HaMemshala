@@ -491,9 +491,9 @@ function printTrainingReport() {
                 <td>${t.instructor}</td>
                 <td>${t.participants}</td>
                 <td>${t.notes || '-'}</td>
-                <td><button type="button" class="edit-row-btn" onclick="startEdit(allTrainings[${t._origIdx}])">✏️ ערוך</button></td>
+                <td><button type="button" class="edit-row-btn" onclick="startEdit(allTrainings[${t._origIdx}])">✏️ ערוך</button>
                 <button type="button" onclick="generateRowReport(this)" style="background-color: #15803d; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-right: 5px;">📄 דוח</button>
-
+                </td>
             `;
             tbody.appendChild(tr);
         });
