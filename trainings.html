@@ -43,6 +43,7 @@
             font-weight: bold;
             text-decoration: none;
         }
+        
         .back-btn:hover { background-color: #475569; }
         .page-title {
             text-align: center;
@@ -213,6 +214,10 @@
                 <div class="emp-grid" id="empGrid">🔄 טוען רשימת עובדים...</div>
             </div>
         </div>
+        <div class="add-row" style="display: flex; gap: 8px; margin-top: 10px;">
+    <input type="text" id="newParticipantInput" placeholder="הוסף שם משתתף שלא ברשימה..." style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" />
+    <button type="button" class="btn-secondary" onclick="addCustomParticipant()" style="padding: 8px 14px; border-radius: 6px; cursor: pointer;">+ הוסף משתתף</button>
+</div>
 
         <div class="form-group">
             <label for="trainNotes">הערות / דגשים מההדרכה:</label>
@@ -222,6 +227,20 @@
         <div class="actions-row">
             <button type="submit" id="submitBtn" class="submit-btn">📤 שמור ותעד הדרכה </button>
         </div>
+        <button type="button" onclick="generateTrainingSummaryReport()" style="background-color: #0284c7; color: white; border: none; padding: 12px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; width: 100%;">
+    📄 הפק דוח מסכם להדרכה (העתקה / הדפסה)
+</button>
+
+<!-- תיבת תצוגה מקדימה לדוח המסכם -->
+<div id="summaryReportBox" style="display:none; margin-top: 15px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px;">
+    <h4 style="margin-top: 0; color: #0b2239;">📋 תצוגה מקדימה לדוח מסכם:</h4>
+    <textarea id="summaryReportText" rows="9" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 14px; box-sizing: border-box;"></textarea>
+    <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button type="button" onclick="copyReportToClipboard()" style="flex: 1; background: #15803d; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer;">📋 העתק לוואטסאפ</button>
+        <button type="button" onclick="printTrainingReport()" style="flex: 1; background: #0b2239; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer;">🖨️ הדפס / שמור כ-PDF</button>
+    </div>
+</div>
+
     </form>
 
     <!-- אזור צפייה, סינון ועדכון הדרכות קיימות -->
@@ -289,6 +308,93 @@
                 document.getElementById('empGrid').textContent = "❌ שגיאה בטעינת העובדים";
             });
     }
+    // 1. הוספת משתתף ידני לרשימת הנוכחים
+function addCustomParticipant() {
+    const input = document.getElementById('newParticipantInput');
+    const name = input.value.trim();
+    if (!name) return;
+
+    // חיפוש מיכל תיבות הסימון של העובדים בדף
+    const container = document.querySelector('#workersList, #employeesContainer, .workers-grid, [id*="worker"], [id*="employee"]');
+    
+    if (container) {
+        const label = document.createElement('label');
+        label.style.cssText = "display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; padding: 6px 10px; border-radius: 6px; border: 1px solid #7dd3fc; cursor: pointer; font-weight: 600;";
+        label.innerHTML = `<input type="checkbox" value="${name}" checked onchange="if(typeof updateSelectedCount === 'function') updateSelectedCount();"> <span>${name}</span>`;
+        container.appendChild(label);
+    }
+
+    input.value = '';
+    if (typeof updateSelectedCount === 'function') updateSelectedCount();
+}
+
+// 2. הפקת דוח מסכם מתוך נתוני הטופס והמשתתפים שסומנו
+function generateTrainingSummaryReport() {
+    const inputs = Array.from(document.querySelectorAll('input, select, textarea'));
+    
+    // שליפת ערכים מתוך הטופס בצורה גמישה
+    const dateVal = (document.querySelector('input[type="date"]') || {}).value || 'לא צוין';
+    const timeInputs = Array.from(document.querySelectorAll('input[type="time"]'));
+    const startTime = timeInputs[0] ? timeInputs[0].value : '';
+    const endTime = timeInputs[1] ? timeInputs[1].value : '';
+    
+    const textInputs = Array.from(document.querySelectorAll('input[type="text"]:not(#newParticipantInput)'));
+    const topic = textInputs[0] ? textInputs[0].value.trim() : 'לא צוין';
+    const instructor = textInputs[1] ? textInputs[1].value.trim() : 'לא צוין';
+    
+    const notesEl = document.querySelector('textarea:not(#summaryReportText)');
+    const notes = notesEl ? notesEl.value.trim() : '';
+
+    // איסוף כל המשתתפים שסומנו ב-V (כולל אלו שהוספו ידנית)
+    const checkedBoxes = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'));
+    const participants = checkedBoxes.map(cb => {
+        if (cb.value && cb.value !== 'on') return cb.value.trim();
+        const parentLabel = cb.closest('label');
+        return parentLabel ? parentLabel.innerText.trim() : '';
+    }).filter(Boolean);
+
+    const report = [
+        `📋 *דוח סיכום הדרכה - מערך הביטחון*`,
+        `📅 *תאריך:* ${dateVal}`,
+        `⏰ *שעות:* ${startTime} - ${endTime}`,
+        `🎓 *נושא ההדרכה:* ${topic}`,
+        `👤 *מעביר ההדרכה:* ${instructor}`,
+        `👥 *סה"כ משתתפים (${participants.length}):*`,
+        participants.length > 0 ? participants.map((p, i) => `${i + 1}. ${p}`).join('\n') : 'לא סומנו משתתפים',
+        notes ? `\n📝 *הערות ודגשים:*\n${notes}` : ''
+    ].filter(Boolean).join('\n');
+
+    document.getElementById('summaryReportText').value = report;
+    document.getElementById('summaryReportBox').style.display = 'block';
+    document.getElementById('summaryReportBox').scrollIntoView({ behavior: 'smooth' });
+}
+
+// 3. העתקת הדוח ללוח (לוואטסאפ)
+function copyReportToClipboard() {
+    const textarea = document.getElementById('summaryReportText');
+    textarea.select();
+    navigator.clipboard.writeText(textarea.value).then(() => {
+        alert("הדוח הועתק! כעת ניתן להדביק אותו בוואטסאפ.");
+    });
+}
+
+// 4. פתיחת חלון הדפסה נקי לדוח (לשמירה כ-PDF)
+function printTrainingReport() {
+    const content = document.getElementById('summaryReportText').value.replace(/\*/g, '').replace(/\n/g, '<br>');
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html dir="rtl" lang="he">
+        <head><title>דוח סיכום הדרכה</title></head>
+        <body style="font-family: system-ui, sans-serif; padding: 30px; line-height: 1.8; font-size: 16px;">
+            <div style="border: 2px solid #0b2239; padding: 24px; border-radius: 10px;">
+                ${content}
+            </div>
+            <script>window.onload = function() { window.print(); };<\/script>
+        </body>
+        </html>
+    `);
+    win.document.close();
+}
 
     function populateTopics(topics) {
         const datalist = document.getElementById('topicsDatalist');
