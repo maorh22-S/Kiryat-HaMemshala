@@ -334,17 +334,21 @@ function addCustomParticipant() {
     const name = input.value.trim();
     if (!name) return;
 
+    // הוספת השם לרשימה שנשלחת לגיליון
+    selectedNames.add(name);
+
     const grid = document.getElementById('empGrid');
     if (grid) {
         const label = document.createElement('label');
-        label.className = 'emp-item';
-        label.innerHTML = `<input type="checkbox" value="${name}" checked onchange="if(typeof updateSelectedCount === 'function') updateSelectedCount();"> <span>${name}</span>`;
+        label.className = 'emp-chip checked';
+        label.innerHTML = `<input type="checkbox" checked onchange="toggleEmp(this.nextElementSibling.textContent, this.checked)"> <span>${name}</span>`;
         grid.appendChild(label);
     }
 
     input.value = '';
     if (typeof updateSelectedCount === 'function') updateSelectedCount();
 }
+
 
    // 2. הפקת דוח מסכם מתוך נתוני הטופס והמשתתפים שסומנו
 let currentWhatsAppText = "";
