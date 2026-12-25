@@ -242,28 +242,6 @@
             <button type="submit" id="submitBtn" class="submit-btn">📤 שמור ותעד הדרכה </button>
         </div>
         
-
-<!-- תיבת תצוגה מקדימה לדוח המסכם -->
-<!-- חלון תצוגה רשמי לדוח הדרכה -->
-<div id="reportModal" class="modal-overlay" onclick="if(event.target === this) closeReportModal()">
-    <div class="modal-content">
-        <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px;">
-            <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
-            <div style="font-size: 18px; font-weight: bold; color: #0f172a;">קריית הממשלה המחוזית י-ם – מערך הביטחון</div>
-            <h2 id="modalTrainingTitle" style="margin: 10px 0 0 0; color: #0369a1; font-size: 20px;">דוח סיכום הדרכה</h2>
-        </div>
-
-        <div id="modalReportBody" style="margin-top: 15px;"></div>
-
-        <div class="modal-actions no-print">
-            <button type="button" onclick="copyModalReportToWhatsApp()" style="flex: 1; background: #15803d; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: bold; cursor: pointer;">📋 העתק לוואטסאפ</button>
-            <button type="button" onclick="window.print()" style="flex: 1; background: #0f172a; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: bold; cursor: pointer;">🖨️ הדפס / שמור כ-PDF</button>
-            <button type="button" onclick="closeReportModal()" style="background: #e2e8f0; color: #0f172a; border: none; padding: 11px 16px; border-radius: 8px; font-weight: bold; cursor: pointer;">✕ סגור</button>
-        </div>
-    </div>
-</div>
-
-
     </form>
 
     <!-- אזור צפייה, סינון ועדכון הדרכות קיימות -->
@@ -303,6 +281,24 @@
         </div>
     </div>
 </div>
+            <!-- תיבת תצוגה מקדימה לדוח המסכם -->
+<!-- חלון תצוגה רשמי לדוח הדרכה -->
+<div id="reportModal" class="modal-overlay" onclick="if(event.target === this) closeReportModal()">
+    <div class="modal-content">
+        <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px;">
+            <div style="font-size: 14px; color: #475569;">משרד האוצר | אגף החשב הכללי</div>
+            <div style="font-size: 18px; font-weight: bold; color: #0f172a;">קריית הממשלה המחוזית י-ם – מערך הביטחון</div>
+            <h2 id="modalTrainingTitle" style="margin: 10px 0 0 0; color: #0369a1; font-size: 20px;">דוח סיכום הדרכה</h2>
+        </div>
+
+        <div id="modalReportBody" style="margin-top: 15px;"></div>
+
+        <div class="modal-actions no-print">
+            <button type="button" onclick="copyModalReportToWhatsApp()" style="flex: 1; background: #15803d; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: bold; cursor: pointer;">📋 העתק לוואטסאפ</button>
+            <button type="button" onclick="window.print()" style="flex: 1; background: #0f172a; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: bold; cursor: pointer;">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" onclick="closeReportModal()" style="background: #e2e8f0; color: #0f172a; border: none; padding: 11px 16px; border-radius: 8px; font-weight: bold; cursor: pointer;">✕ סגור</button>
+        </div>
+    </div>
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
     let allEmployees = [];
@@ -331,6 +327,7 @@
                 document.getElementById('empGrid').textContent = "❌ שגיאה בטעינת העובדים";
             });
     }
+
     // 1. הוספת משתתף ידני לרשימת הנוכחים
 function addCustomParticipant() {
     const input = document.getElementById('newParticipantInput');
