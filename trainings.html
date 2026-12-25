@@ -454,7 +454,7 @@ function copyModalReportToWhatsApp() {
             const label = document.createElement('label');
             label.className = 'emp-chip' + (isChecked ? ' checked' : '');
             label.innerHTML = `
-                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleEmp('${emp.name.replace(/'/g, "\\'")}', this.checked)">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleEmp(this.nextElementSibling.textContent, this.checked)">
                 <span>${emp.name}</span>
             `;
             grid.appendChild(label);
