@@ -232,19 +232,26 @@
             <div class="accordion-body" id="incidentsSummaryArea"></div>
         </details>
 
-        <!-- תיבה 2: תרגילים וחוסרי ציוד -->
+        <!-- תיבה 2: סיכום תרגילים -->
         <details class="report-accordion">
-            <summary id="summaryDrillsTitle">🎯 סיכום תרגילים וחוסרי ציוד במשמרות</summary>
-            <div class="accordion-body" id="drillsAndEquipArea"></div>
+            <summary id="summaryDrillsTitle">🎯 סיכום תרגילים במשמרות</summary>
+            <div class="accordion-body" id="drillsArea"></div>
+        </details>
+        
+        <!-- תיבה 3: חוסרי ציוד ונתוני ציוד נוספים -->
+        <details class="report-accordion">
+            <summary id="summaryEquipTitle">🧰 חוסרי ציוד ובקרת ציוד</summary>
+            <div class="accordion-body" id="equipArea"></div>
         </details>
 
-        <!-- תיבה 3: הדרכות ורענונים -->
+
+        <!-- תיבה 4: הדרכות ורענונים -->
         <details class="report-accordion">
             <summary id="summaryTrainingsTitle">🎓 סיכום הדרכות ורענונים מקצועיים</summary>
             <div class="accordion-body" id="trainingsSummaryArea"></div>
         </details>
 
-        <!-- תיבה 4: משמעת וסגירת מתקן -->
+        <!-- תיבה 5: משמעת וסגירת מתקן -->
         <details class="report-accordion">
             <summary id="summaryDisciplineTitle">⏱️ סיכום משמעת וסגירת מתקן</summary>
             <div class="accordion-body" id="disciplineAndCloseArea"></div>
@@ -429,22 +436,54 @@
         }
         document.getElementById('incidentsSummaryArea').innerHTML = incHtml || '<p style="color:#64748b;">אין אירועים או עיכובים בתקופה זו.</p>';
 
+                // 1. תיבת תרגילים בלבד
         let drillHtml = '';
         if (drills.length > 0) {
-            drillHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>סוג תרגיל</th><th>מיקום</th><th>משתתפים</th><th>לקחים וציון</th></tr></thead><tbody>`;
+            drillHtml += '<table class="detail-table"><thead><tr><th>תאריך</th><th>סוג תרגיל</th><th>מיקום</th><th>משתתפים</th><th>ציון ולקחים</th></tr></thead><tbody>';
             drills.forEach(d => {
                 drillHtml += `<tr><td>${d.date}</td><td><strong>${d.type}</strong></td><td>${d.location}</td><td>${d.participants}</td><td>${d.lessons || ''} <strong>[${d.score || '---'}]</strong></td></tr>`;
             });
-            drillHtml += `</tbody></table>`;
+            drillHtml += '</tbody></table>';
         }
+        document.getElementById('drillsArea').innerHTML = drillHtml || '<p style="color:#64748b;">אין תרגילים מתועדים בתקופה זו.</p>';
+
+        // 2. תיבת ציוד נפרדת (כולל מדדי בקרת ציוד + טבלת חוסרים)
+        let equipHtml = '';
+        const totalShiftsCount = shifts.length;
+        const okShiftsCount = totalShiftsCount - missingEquipShifts.length;
+        const okPercent = totalShiftsCount > 0 ? Math.round((okShiftsCount / totalShiftsCount) * 100) : 100;
+
+        // חישוב משמרת עם הכי הרבה חוסרי ציוד
+        const shiftMissingMap = {};
+        missingEquipShifts.forEach(s => {
+            shiftMissingMap[s.shift] = (shiftMissingMap[s.shift] || 0) + 1;
+        });
+        const topMissingShift = Object.entries(shiftMissingMap).sort((a, b) => b[1] - a[1])[0];
+
+        if (totalShiftsCount > 0) {
+            equipHtml += `
+                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                    <div style="flex:1; min-width:140px; background:#f0fdf4; border:1px solid #bbf7d0; padding:10px 14px; border-radius:8px;">
+                        <div style="font-size:12px; color:#166534;">תקינות ציוד במשמרות</div>
+                        <div style="font-size:20px; font-weight:bold; color:#15803d;">${okPercent}% <span style="font-size:13px; font-weight:normal;">(${okShiftsCount}/${totalShiftsCount})</span></div>
+                    </div>
+                    <div style="flex:1; min-width:140px; background:${missingEquipShifts.length > 0 ? '#fef2f2' : '#f8fafc'}; border:1px solid ${missingEquipShifts.length > 0 ? '#fecaca' : '#e2e8f0'}; padding:10px 14px; border-radius:8px;">
+                        <div style="font-size:12px; color:#991b1b;">משמרת מובילה בחוסרים</div>
+                        <div style="font-size:17px; font-weight:bold; color:#b91c1c;">${topMissingShift ? `${topMissingShift[0]} (${topMissingShift[1]})` : 'אין חוסרים'}</div>
+                    </div>
+                </div>
+            `;
+        }
+
         if (missingEquipShifts.length > 0) {
-            drillHtml += `<table class="detail-table"><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש</th><th>פירוט חוסר ציוד</th></tr></thead><tbody>`;
+            equipHtml += '<table class="detail-table"><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש</th><th>פירוט חוסר ציוד</th></tr></thead><tbody>';
             missingEquipShifts.forEach(s => {
-                drillHtml += `<tr><td>${s.date}</td><td>${s.shift}</td><td>${s.leader}</td><td style="color:#b91c1c;">${s.missingDetails || 'דווח חוסר ללא פירוט'}</td></tr>`;
+                equipHtml += `<tr><td>${s.date}</td><td>${s.shift}</td><td>${s.leader}</td><td style="color:#b91c1c;">${s.missingDetails || 'דווח חוסר ללא פירוט'}</td></tr>`;
             });
-            drillHtml += `</tbody></table>`;
+            equipHtml += '</tbody></table>';
         }
-        document.getElementById('drillsAndEquipArea').innerHTML = drillHtml || '<p style="color:#64748b;">אין תרגילים או חוסרי ציוד בתקופה זו.</p>';
+        document.getElementById('equipArea').innerHTML = equipHtml || '<p style="color:#64748b;">אין דיווחי חוסר ציוד בתקופה זו.</p>';
+
 
         let discHtml = '';
         if (notes.length > 0) {
@@ -495,7 +534,8 @@
 
         // עדכון כמויות בראשי התיבות המתקפלות
         document.getElementById('summaryIncidentsTitle').textContent = `🚨 פירוט אירועים חריגים ועיכובים (${incidents.length + delays.length})`;
-        document.getElementById('summaryDrillsTitle').textContent = `🎯 סיכום תרגילים וחוסרי ציוד במשמרות (${drills.length + missingEquipShifts.length})`;
+        document.getElementById('summaryDrillsTitle').textContent = `🎯 סיכום תרגילים במשמרות (${drills.length})`;
+        document.getElementById('summaryEquipTitle').textContent = `🧰 חוסרי ציוד ובקרת ציוד (${missingEquipShifts.length})`;
         document.getElementById('summaryTrainingsTitle').textContent = `🎓 סיכום הדרכות ורענונים מקצועיים (${trainings.length})`;
         document.getElementById('summaryDisciplineTitle').textContent = `⏱️ סיכום משמעת וסגירת מתקן (${notes.length + abnormalClosings.length})`;
 
