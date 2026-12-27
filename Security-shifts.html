@@ -234,7 +234,10 @@ function applyShiftPreset() {
         document.getElementById('shiftEnd').value = '15:00';
 
         addStationRow("לובי", "06:30", "15:00", 1);
-        ["מנוחה", "סיור א", "חניון", "מנוחה", "צס א", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
+        [" "מנוחה", "צס א", "מנוחה"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
+        addStationRow("חניון", "06:30", "15:00", 1);
+        ["ספקים","מנוחה", "סיור א"].forEach((st, i) => addStationRow(st, "07:00", "15:00", i + 1));
+
         addStationRow("ספקים", "11:00", "12:00", 2);
 
         addWorkerRow("מאבטח 1", "05:30", "15:00");
