@@ -625,6 +625,113 @@
         document.querySelector('.controls-bar').style.display = 'flex';
         document.getElementById('reportHeaderTitle').style.display = 'block';
     }
+async function openEquipSheetReport(sheetName) {
+    const year = document.getElementById('yearFilter').value;
+    const month = document.getElementById('monthFilter').value;
+    const monthLabel = month === 'ALL' ? `שנתי (${year})` : `חודש ${month}/${year}`;
+
+    const modal = document.getElementById('equipCheckModal');
+    const titleEl = document.getElementById('equipCheckModalTitle');
+    const bodyEl = document.getElementById('equipCheckModalBody');
+
+    titleEl.textContent = `סיכום ${sheetName} – ${monthLabel}`;
+    bodyEl.innerHTML = '<p style="text-align:center; padding:20px;">🔄 טוען נתונים מהגיליון...</p>';
+    modal.style.display = 'flex';
+
+    try {
+        // ודא ששם המשתנה של הכתובת תואם לזה שבראש הקובץ (למשל GOOGLE_SCRIPT_URL או SCRIPT_URL)
+        const apiUrl = typeof GOOGLE_SCRIPT_URL !== 'undefined' ? GOOGLE_SCRIPT_URL : SCRIPT_URL;
+        const url = `${apiUrl}?type=equipCheckReport&sheet=${encodeURIComponent(sheetName)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.error) {
+            bodyEl.innerHTML = `<p style="color:#dc2626; text-align:center;">❌ ${data.error}</p>`;
+            return;
+        }
+
+        // סינון השורות לפי החודש והשנה שנבחרו למעלה (מחפש תאריך בכל עמודה בשורה)
+        const filteredRows = (data.rows || []).filter(row => {
+            return row.some(cell => {
+                const c = String(cell).trim();
+                // תמיכה בפורמט YYYY-MM-DD (למשל 2026-12-11) או DD/MM/YYYY (11/12/2026)
+                if (c.startsWith(year + '-')) {
+                    if (month === 'ALL') return true;
+                    const mPart = c.split('-')[1];
+                    return Number(mPart) === Number(month);
+                }
+                const slashMatch = c.match(/^(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{2,4})/);
+                if (slashMatch) {
+                    const rowMonth = Number(slashMatch[2]);
+                    const rowYear = slashMatch[3].length === 2 ? '20' + slashMatch[3] : slashMatch[3];
+                    if (rowYear !== year) return false;
+                    return month === 'ALL' ? true : rowMonth === Number(month);
+                }
+                return false;
+            });
+        });
+
+        if (filteredRows.length === 0) {
+            bodyEl.innerHTML = `<p style="text-align:center; color:#64748b; padding:20px;">לא נמצאו רשומות בלשונית "${sheetName}" עבור ${monthLabel}.</p>`;
+            return;
+        }
+
+        // בניית טבלת סיכום מתוך הכותרות והשורות המסוננות
+        let tableHtml = `<div style="margin-bottom:10px; font-weight:bold; color:#0369a1;">סה"כ רשומות שנמצאו: ${filteredRows.length}</div>`;
+        tableHtml += '<table class="detail-table" style="width:100%; border-collapse:collapse;"><thead><tr>';
+        data.headers.forEach(h => {
+            if (h.trim()) tableHtml += `<th>${h}</th>`;
+        });
+        tableHtml += '</tr></thead><tbody>';
+
+        filteredRows.forEach(row => {
+            tableHtml += '<tr>';
+            data.headers.forEach((h, idx) => {
+                if (h.trim()) {
+                    const val = row[idx] || '-';
+                    const isIssue = val.includes('חסר') || val.includes('תקול') || val.includes('בלאי') || val.includes('❌');
+                    tableHtml += `<td style="${isIssue ? 'color:#b91c1c; font-weight:bold;' : ''}">${val}</td>`;
+                }
+            });
+            tableHtml += '</tr>';
+        });
+        tableHtml += '</tbody></table>';
+
+        bodyEl.innerHTML = tableHtml;
+    } catch (err) {
+        console.error(err);
+        bodyEl.innerHTML = '<p style="color:#dc2626; text-align:center;">❌ שגיאה בטעינת הנתונים מהגיליון.</p>';
+    }
+}
+
+function printEquipCheckModal() {
+    const title = document.getElementById('equipCheckModalTitle').textContent;
+    const body = document.getElementById('equipCheckModalBody').innerHTML;
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html dir="rtl" lang="he">
+        <head>
+            <title>${title}</title>
+            <style>
+                body { font-family: system-ui, sans-serif; padding: 25px; color: #0f172a; }
+                table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+                th, td { border: 1px solid #94a3b8; padding: 8px; text-align: right; }
+                th { background: #f1f5f9; font-weight: bold; }
+            </style>
+        </head>
+        <body>
+            <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px;">
+                <div style="font-size:13px; color:#475569;">משרד האוצר | אגף החשב הכללי – מערך הביטחון</div>
+                <h2 style="margin:6px 0 0 0;">${title}</h2>
+            </div>
+            ${body}
+            <script>window.onload = function() { window.print(); };<\/script>
+        </body>
+        </html>
+    `);
+    win.document.close();
+}
+
 </script>
 
 </body>
