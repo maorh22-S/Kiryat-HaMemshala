@@ -407,8 +407,11 @@
             .then(res => res.json())
             .then(data => {
                 allShiftReports = data.shiftReports || [];
+                allEmployees = data.employees || [];
+                syncSelectionFromHidden();
                 loadExistingReportIfFound();
             })
+
             .catch(err => {
                 statusBanner.style.background = '#fef2f2';
                 statusBanner.style.color = '#b91c1c';
@@ -525,7 +528,7 @@
             tatlam: document.getElementById('tatlam').value,
             routine: document.getElementById('routine').value,
             exceptions: document.getElementById('exceptions').value,
-            attendees: document.getElementById('shiftAttendeesHidden') ? document.getElementById('shiftAttendeesHidden').value : ""
+            attendees: (typeof selectedNames !== 'undefined' && selectedNames.size > 0) ? Array.from(selectedNames).join(', ') : (document.getElementById('shiftAttendeesHidden')?.value || ""),
 
         };
 
