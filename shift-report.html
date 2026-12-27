@@ -78,6 +78,49 @@
             resize: vertical;
             min-height: 80px;
         }
+        /* תיבת בחירת עובדים */
+        .emp-selector-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #f8fafc;
+            padding: 12px;
+        }
+        .emp-tools {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .emp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 8px;
+            max-height: 210px;
+            overflow-y: auto;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        .emp-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            background: #f8fafc;
+            user-select: none;
+        }
+        .emp-chip.checked {
+            background-color: #ede9fe;
+            border-color: #8b5cf6;
+            color: #4c1d95;
+            font-weight: bold;
+        }
         .radio-group {
             display: flex;
             gap: 20px;
@@ -276,6 +319,21 @@
                 <input type="hidden" id="shiftAttendeesHidden" value="">
             </div>
         </details>
+        <div class="form-group">
+    <label>עריכת / בחירת משתתפים במשמרת (נבחרו: <span id="selectedCount">0</span>):</label>
+    <div class="emp-selector-box">
+        <div class="emp-tools">
+            <input type="text" id="empSearch" placeholder="🔍 חפש עובד לפי שם..." onkeyup="filterEmpList()" style="max-width: 240px; padding: 7px;">
+            <button type="button" onclick="toggleAllVisibleEmps(true)" style="padding: 7px 12px; border-radius: 5px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">סמן הכל</button>
+            <button type="button" onclick="toggleAllVisibleEmps(false)" style="padding: 7px 12px; border-radius: 5px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">נקה בחירה</button>
+        </div>
+        <div class="emp-grid" id="empGrid">🔄 טוען רשימת עובדים...</div>
+    </div>
+    <div class="add-row" style="display: flex; gap: 8px; margin-top: 10px;">
+        <input type="text" id="newParticipantInput" placeholder="הוסף שם משתתף שלא ברשימה..." style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" />
+        <button type="button" onclick="addCustomParticipant()" style="padding: 8px 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: bold; cursor: pointer;">+ הוסף משתתף</button>
+    </div>
+</div>
 
         <div class="actions-row">
             <button type="button" class="preview-btn" onclick="openCurrentReport()">👁️ צפה בדוח נוכחי</button>
@@ -522,7 +580,9 @@
         const hiddenInput = document.getElementById('shiftAttendeesHidden');
         const clean = (rawStr || "").trim();
 
-        if (hiddenInput) hiddenInput.value = clean;
+           if (hiddenInput) hiddenInput.value = clean;
+            syncSelectionFromHidden();
+
 
         if (!clean) {
             listArea.innerHTML = `<span style="color:#64748b;">טרם נשלחה רשימת נוכחים מסידור העבודה עבור <strong>${dateVal} (${shiftVal})</strong>.</span>`;
@@ -606,6 +666,105 @@
         if (shiftSelect) shiftSelect.addEventListener('change', loadShiftAttendees);
         setTimeout(loadShiftAttendees, 300);
     });
+    let allEmployees = [];
+    let selectedNames = new Set();
+
+    // טעינת מאגר שמות העובדים המלא מהגיליון
+    fetch(`${GOOGLE_SCRIPT_URL}?type=employees`)
+        .then(res => res.json())
+        .then(data => {
+            allEmployees = data.employees || [];
+            syncSelectionFromHidden();
+        })
+        .catch(() => syncSelectionFromHidden());
+
+    // סנכרון תיבת הבחירה מתוך הרשימה שנמשכה אוטומטית או מדוח קיים
+    function syncSelectionFromHidden() {
+        const hiddenVal = (document.getElementById('shiftAttendeesHidden')?.value || '').trim();
+        const names = hiddenVal
+            ? hiddenVal.split(/[\n,]+/).map(s => s.trim()).filter(s => s && !s.includes('לא הוזנה') && !s.includes('לא נמצאו'))
+            : [];
+        selectedNames = new Set(names);
+        renderEmpGrid();
+    }
+
+    // עדכון השדה הנסתר ותיבת התצוגה למעלה בכל שינוי בבחירה
+    function updateHiddenAndBadge() {
+        const arr = Array.from(selectedNames);
+        const joined = arr.join(', ');
+        const hiddenInput = document.getElementById('shiftAttendeesHidden');
+        const listArea = document.getElementById('attendeesListArea');
+        const badge = document.getElementById('attendeesCountBadge');
+
+        if (hiddenInput) hiddenInput.value = joined;
+        if (listArea) listArea.textContent = joined || 'לא הוזנה רשימת נוכחים';
+        if (badge) badge.textContent = arr.length;
+        updateSelectedCount();
+    }
+
+    function renderEmpGrid() {
+        const grid = document.getElementById('empGrid');
+        if (!grid) return;
+        const searchVal = (document.getElementById('empSearch')?.value || '').trim().toLowerCase();
+
+        // איחוד רשימת העובדים מהמאגר + השמות שנמשכו למשמרת הנוכחית
+        const combinedNames = new Set(allEmployees.map(e => (typeof e === 'string' ? e : e.name)));
+        selectedNames.forEach(name => combinedNames.add(name));
+
+        const filtered = Array.from(combinedNames).filter(name => name && name.toLowerCase().includes(searchVal));
+
+        if (filtered.length === 0) {
+            grid.innerHTML = '<div style="color:#64748b; padding:10px;">לא נמצאו עובדים תואמים.</div>';
+            updateSelectedCount();
+            return;
+        }
+
+        grid.innerHTML = filtered.map(name => {
+            const isChecked = selectedNames.has(name);
+            return `
+                <label class="emp-chip ${isChecked ? 'checked' : ''}">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleEmp(this.nextElementSibling.textContent, this.checked)">
+                    <span>${name}</span>
+                </label>
+            `;
+        }).join('');
+
+        updateSelectedCount();
+    }
+
+    function toggleEmp(name, isChecked) {
+        if (isChecked) selectedNames.add(name);
+        else selectedNames.delete(name);
+        updateHiddenAndBadge();
+        renderEmpGrid();
+    }
+
+    function filterEmpList() { renderEmpGrid(); }
+
+    function toggleAllVisibleEmps(state) {
+        document.querySelectorAll('#empGrid input[type="checkbox"]').forEach(cb => {
+            const name = cb.nextElementSibling.textContent;
+            if (state) selectedNames.add(name);
+            else selectedNames.delete(name);
+        });
+        updateHiddenAndBadge();
+        renderEmpGrid();
+    }
+
+    function addCustomParticipant() {
+        const input = document.getElementById('newParticipantInput');
+        const name = input.value.trim();
+        if (!name) return;
+        selectedNames.add(name);
+        input.value = '';
+        updateHiddenAndBadge();
+        renderEmpGrid();
+    }
+
+    function updateSelectedCount() {
+        const el = document.getElementById('selectedCount');
+        if (el) el.textContent = selectedNames.size;
+    }
 
 </script>
 
