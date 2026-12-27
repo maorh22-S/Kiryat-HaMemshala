@@ -712,22 +712,24 @@ async function openEquipSheetReport(sheetName) {
         let summaryHtml = `<div id="equipSummarySection" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:15px; margin-bottom:15px;">`;
 
         // בלוק 1: רשימת חוסרים בלבד
+                // בלוק 1: רשימת חוסרים ממוספרת נקייה
         summaryHtml += `<div id="missingItemsOnlyBlock">`;
-        summaryHtml += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <h3 style="margin:0; color:#991b1b; font-size:17px;">📦 רשימת פריטים חסרים בציוד (${sortedMissing.length} פריטים)</h3>
+        summaryHtml += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; color:#0f172a; font-size:17px;">📋 רשימת חוסרים בציוד (${sheetName} - ${monthLabel}):</h3>
             <button type="button" class="no-print" onclick="copyOnlyMissingToClipboard()" style="background:#15803d; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">📋 העתק רשימת חוסרים</button>
         </div>`;
 
         if (sortedMissing.length > 0) {
-            summaryHtml += `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">`;
+            summaryHtml += `<ol style="margin:0; padding-right:22px; color:#0f172a; font-size:15px; line-height:1.8; columns:2; column-gap:30px;">`;
             sortedMissing.forEach(([item, count]) => {
-                summaryHtml += `<span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:6px 12px; border-radius:6px; font-size:14px; font-weight:bold;">${item}: ${count} פעמים</span>`;
+                summaryHtml += `<li><strong>${item}</strong> (${count} פעמים)</li>`;
             });
-            summaryHtml += `</div>`;
+            summaryHtml += `</ol>`;
         } else {
             summaryHtml += `<p style="color:#64748b; font-size:14px; margin:0 0 12px 0;">לא נרשמו פריטים חסרים בחודש זה.</p>`;
         }
         summaryHtml += `</div>`;
+
 
         // בלוק 2: דיווחי בלאי / חוסר פרטניים
         summaryHtml += `<div id="wearReportsBlock" style="margin-top:14px; padding-top:12px; border-top:1px dashed #fcd34d;">`;
