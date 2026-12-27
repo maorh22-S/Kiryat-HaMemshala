@@ -784,6 +784,108 @@ async function openEquipSheetReport(sheetName) {
         bodyEl.innerHTML = '<p style="color:#dc2626; text-align:center;">❌ שגיאה בטעינת הנתונים מהגיליון.</p>';
     }
 }
+function toggleEquipSummarySection(btn) {
+    const summaryEl = document.getElementById('equipSummarySection');
+    if (!summaryEl) return;
+    const isHidden = summaryEl.style.display === 'none';
+    summaryEl.style.display = isHidden ? 'block' : 'none';
+    btn.textContent = isHidden ? '🔽 הסתר סיכום חוסרים ובלאי' : '📊 הצג סיכום חוסרים ובלאי';
+}
+
+function toggleOnlyMissingList(btn) {
+    isOnlyMissingMode = !isOnlyMissingMode;
+    const summaryEl = document.getElementById('equipSummarySection');
+    const wearEl = document.getElementById('wearReportsBlock');
+    const fullTableEl = document.getElementById('equipFullTableSection');
+    const summaryBtn = document.getElementById('btnToggleSummary');
+
+    if (isOnlyMissingMode) {
+        if (summaryEl) summaryEl.style.display = 'block';
+        if (wearEl) wearEl.style.display = 'none';
+        if (fullTableEl) fullTableEl.style.display = 'none';
+        if (summaryBtn) summaryBtn.style.display = 'none';
+        btn.textContent = '🔙 חזור לתצוגה מלאה';
+        btn.style.background = '#475569';
+    } else {
+        if (wearEl) wearEl.style.display = 'block';
+        if (fullTableEl) fullTableEl.style.display = 'block';
+        if (summaryBtn) {
+            summaryBtn.style.display = 'inline-block';
+            summaryBtn.textContent = '🔽 הסתר סיכום חוסרים ובלאי';
+        }
+        btn.textContent = '📝 רק רשימת חוסרים';
+        btn.style.background = '#b91c1c';
+    }
+}
+
+function copyOnlyMissingToClipboard() {
+    navigator.clipboard.writeText(currentMissingText).then(() => {
+        alert("רשימת החוסרים הועתקה! כעת ניתן להדביק אותה בוואטסאפ.");
+    });
+}
+
+function printCleanEquipReport() {
+    const title = document.getElementById('equipCheckModalTitle').textContent;
+    const summaryEl = document.getElementById('equipSummarySection');
+    const wasHidden = summaryEl && summaryEl.style.display === 'none';
+
+    // אם אנחנו לא במצב "רק חוסרים", פותחים את הסיכום כדי שייכלל בהדפסה המלאה
+    if (!isOnlyMissingMode && summaryEl) {
+        summaryEl.style.display = 'block';
+    }
+
+    const clone = document.getElementById('equipCheckModalBody').cloneNode(true);
+    clone.querySelectorAll('.no-print').forEach(el => el.remove());
+
+    // אם במצב "רק רשימת חוסרים", מוחקים מההדפסה את הבלוקים המוסתרים
+    if (isOnlyMissingMode) {
+        const wearClone = clone.querySelector('#wearReportsBlock');
+        const tableClone = clone.querySelector('#equipFullTableSection');
+        if (wearClone) wearClone.remove();
+        if (tableClone) tableClone.remove();
+    }
+
+    const bodyHtml = clone.innerHTML;
+
+    if (!isOnlyMissingMode && summaryEl && wasHidden) {
+        summaryEl.style.display = 'none';
+    }
+
+    const win = window.open('', '_blank');
+    if (!win) {
+        alert("הדפדפן חסם את חלון ההדפסה. נא לאשר חלונות קופצים (Pop-ups) עבור אתר זה.");
+        return;
+    }
+
+    win.document.write(`
+        <!DOCTYPE html>
+        <html dir="rtl" lang="he">
+        <head>
+            <meta charset="UTF-8">
+            <title>${title}</title>
+            <style>
+                @page { size: ${isOnlyMissingMode ? 'portrait' : 'landscape'}; margin: 12mm; }
+                body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 15px; }
+                .header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 15px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+                th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: right; vertical-align: top; }
+                th { background: #f1f5f9 !important; font-weight: bold; -webkit-print-color-adjust: exact; }
+                tr { page-break-inside: avoid; }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <div style="font-size: 13px; color: #475569;">משרד האוצר | אגף החשב הכללי – מערך הביטחון</div>
+                <h2 style="margin: 5px 0 0 0; font-size: 20px;">${title}${isOnlyMissingMode ? ' – רשימת חוסרים להשלמה' : ''}</h2>
+            </div>
+            ${bodyHtml}
+        </body>
+        </html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
+}
 
 
 </script>
