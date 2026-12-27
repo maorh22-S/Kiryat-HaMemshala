@@ -438,6 +438,7 @@
       issueBtn.type = "button";
       issueBtn.className = "btn-issue";
       issueBtn.textContent = "חוסר / בלאי";
+      issueBtn.addEventListener("click", (e) => e.stopPropagation());
 
       const hasSavedIssue = Boolean(savedIssues[text] && savedIssues[text].trim() !== "");
       const isBoxOpen = Boolean(openIssueBoxes[text]) || hasSavedIssue;
