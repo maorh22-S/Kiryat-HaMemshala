@@ -622,7 +622,11 @@
         document.querySelector('.controls-bar').style.display = 'flex';
         document.getElementById('reportHeaderTitle').style.display = 'block';
     }
+let isOnlyMissingMode = false;
+let currentMissingText = "";
+
 async function openEquipSheetReport(sheetName) {
+    isOnlyMissingMode = false;
     const year = document.getElementById('yearFilter').value;
     const month = document.getElementById('monthFilter').value;
     const monthLabel = month === 'ALL' ? `שנתי (${year})` : `חודש ${month}/${year}`;
@@ -669,25 +673,21 @@ async function openEquipSheetReport(sheetName) {
             return;
         }
 
-        // איתור אינדקס העמודות לפי הכותרות בגיליון
         const missingColIdx = data.headers.findIndex(h => h.includes('ציוד חסר'));
         const detailColIdx = data.headers.findIndex(h => h.includes('פירוט חוסר') || h.includes('בלאי'));
         const dateColIdx = data.headers.findIndex(h => h.includes('תאריך'));
         const guardColIdx = data.headers.findIndex(h => h.includes('מאבטח') || h.includes('אחמ'));
 
-        // חישוב סיכום חוסרים ובלאי מרוכז לכל החודש
         const missingCounts = {};
         const wearReports = [];
 
         filteredRows.forEach(row => {
-            // ספירת פריטים חסרים מעמודת "ציוד חסר"
             if (missingColIdx !== -1 && row[missingColIdx]) {
                 const items = String(row[missingColIdx]).split(',').map(s => s.trim()).filter(s => s && s !== '-' && !s.includes('אין'));
                 items.forEach(item => {
                     missingCounts[item] = (missingCounts[item] || 0) + 1;
                 });
             }
-            // איסוף פירוטי חוסר / בלאי
             if (detailColIdx !== -1 && row[detailColIdx]) {
                 const detail = String(row[detailColIdx]).trim();
                 if (detail && detail !== '-' && !detail.includes('אין דיווח')) {
@@ -702,22 +702,36 @@ async function openEquipSheetReport(sheetName) {
 
         const sortedMissing = Object.entries(missingCounts).sort((a, b) => b[1] - a[1]);
 
-        // בניית HTML של תצוגת הסיכום המרוכז (מוסתר כברירת מחדל ונפתח בלחיצה על הכפתור)
-        let summaryHtml = `<div id="equipSummarySection" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:15px; margin-bottom:15px;">`;
-        summaryHtml += `<h3 style="margin-top:0; color:#92400e; font-size:17px;">📊 סיכום מרוכז – חוסרים ובלאי (${monthLabel})</h3>`;
+        // הכנת טקסט נקי להעתקה של רשימת החוסרים בלבד
+        const nl = String.fromCharCode(10);
+        currentMissingText = sortedMissing.length > 0
+            ? `📋 *רשימת חוסרים בציוד (${sheetName} - ${monthLabel}):*${nl}` + sortedMissing.map(([item, count], idx) => `${idx + 1}. ${item} (${count} פעמים)`).join(nl)
+            : `לא נרשמו חוסרים בציוד עבור ${monthLabel}.`;
 
-        summaryHtml += `<h4 style="margin:10px 0 6px 0; color:#0f172a;">1. ריכוז פריטים חסרים בבדיקות (לפי שכיחות):</h4>`;
+        // בניית אזור הסיכום (מפוצל לשני בלוקים נפרדים: חוסרים בלבד + בלאי)
+        let summaryHtml = `<div id="equipSummarySection" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:15px; margin-bottom:15px;">`;
+
+        // בלוק 1: רשימת חוסרים בלבד
+        summaryHtml += `<div id="missingItemsOnlyBlock">`;
+        summaryHtml += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0; color:#991b1b; font-size:17px;">📦 רשימת פריטים חסרים בציוד (${sortedMissing.length} פריטים)</h3>
+            <button type="button" class="no-print" onclick="copyOnlyMissingToClipboard()" style="background:#15803d; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">📋 העתק רשימת חוסרים</button>
+        </div>`;
+
         if (sortedMissing.length > 0) {
-            summaryHtml += `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">`;
+            summaryHtml += `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">`;
             sortedMissing.forEach(([item, count]) => {
-                summaryHtml += `<span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:5px 10px; border-radius:6px; font-size:13px; font-weight:bold;">${item}: ${count} פעמים</span>`;
+                summaryHtml += `<span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:6px 12px; border-radius:6px; font-size:14px; font-weight:bold;">${item}: ${count} פעמים</span>`;
             });
             summaryHtml += `</div>`;
         } else {
             summaryHtml += `<p style="color:#64748b; font-size:14px; margin:0 0 12px 0;">לא נרשמו פריטים חסרים בחודש זה.</p>`;
         }
+        summaryHtml += `</div>`;
 
-        summaryHtml += `<h4 style="margin:10px 0 6px 0; color:#0f172a;">2. דיווחי בלאי / חוסר פרטניים (${wearReports.length}):</h4>`;
+        // בלוק 2: דיווחי בלאי / חוסר פרטניים
+        summaryHtml += `<div id="wearReportsBlock" style="margin-top:14px; padding-top:12px; border-top:1px dashed #fcd34d;">`;
+        summaryHtml += `<h4 style="margin:0 0 8px 0; color:#0f172a;">🛠️ דיווחי בלאי / חוסר פרטניים (${wearReports.length}):</h4>`;
         if (wearReports.length > 0) {
             summaryHtml += `<table class="detail-table" style="width:100%; border-collapse:collapse; background:#fff;"><thead><tr><th>תאריך</th><th>מבצע הבדיקה</th><th>פירוט חוסר / בלאי</th></tr></thead><tbody>`;
             wearReports.forEach(w => {
@@ -727,15 +741,20 @@ async function openEquipSheetReport(sheetName) {
         } else {
             summaryHtml += `<p style="color:#64748b; font-size:14px; margin:0;">אין דיווחי בלאי פרטניים בחודש זה.</p>`;
         }
-        summaryHtml += `</div>`;
+        summaryHtml += `</div></div>`;
 
-        // בניית הטבלה המלאה
+        // סרגל כפתורים עליון + הטבלה המלאה
         let tableHtml = `
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                 <div style="font-weight:bold; color:#0369a1;">סה"כ בדיקות שנמצאו: ${filteredRows.length}</div>
-                <button type="button" class="no-print" onclick="toggleEquipSummarySection(this)" style="background:#d97706; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">
-                    📊 הצג סיכום חוסרים ובלאי
-                </button>
+                <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="btnToggleSummary" onclick="toggleEquipSummarySection(this)" style="background:#d97706; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">
+                        📊 הצג סיכום חוסרים ובלאי
+                    </button>
+                    <button type="button" id="btnOnlyMissing" onclick="toggleOnlyMissingList(this)" style="background:#b91c1c; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">
+                        📝 רק רשימת חוסרים
+                    </button>
+                </div>
             </div>
             ${summaryHtml}
             <div id="equipFullTableSection">
@@ -764,65 +783,6 @@ async function openEquipSheetReport(sheetName) {
         console.error(err);
         bodyEl.innerHTML = '<p style="color:#dc2626; text-align:center;">❌ שגיאה בטעינת הנתונים מהגיליון.</p>';
     }
-}
-
-function toggleEquipSummarySection(btn) {
-    const summaryEl = document.getElementById('equipSummarySection');
-    if (!summaryEl) return;
-    const isHidden = summaryEl.style.display === 'none';
-    summaryEl.style.display = isHidden ? 'block' : 'none';
-    btn.textContent = isHidden ? '🔽 הסתר סיכום חוסרים ובלאי' : '📊 הצג סיכום חוסרים ובלאי';
-}
-function printCleanEquipReport() {
-    const title = document.getElementById('equipCheckModalTitle').textContent;
-    
-    // וידוא שתיבת סיכום החוסרים והבלאי פתוחה לפני ההעתקה להדפסה
-    const summaryEl = document.getElementById('equipSummarySection');
-    const wasHidden = summaryEl && summaryEl.style.display === 'none';
-    if (summaryEl) summaryEl.style.display = 'block';
-
-    // שכפול תוכן הדוח והסרת כפתורים שלא צריכים להופיע בהדפסה
-    const clone = document.getElementById('equipCheckModalBody').cloneNode(true);
-    clone.querySelectorAll('.no-print').forEach(el => el.remove());
-    const bodyHtml = clone.innerHTML;
-
-    // החזרת מצב התצוגה על המסך לקדמותו
-    if (summaryEl && wasHidden) summaryEl.style.display = 'none';
-
-    const win = window.open('', '_blank');
-    if (!win) {
-        alert("הדפדפן חסם את חלון ההדפסה. נא לאשר חלונות קופצים (Pop-ups) עבור אתר זה.");
-        return;
-    }
-
-    win.document.write(`
-        <!DOCTYPE html>
-        <html dir="rtl" lang="he">
-        <head>
-            <meta charset="UTF-8">
-            <title>${title}</title>
-            <style>
-                @page { size: landscape; margin: 12mm; }
-                body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 15px; }
-                .header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 15px; }
-                table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-                th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: right; vertical-align: top; }
-                th { background: #f1f5f9 !important; font-weight: bold; -webkit-print-color-adjust: exact; }
-                tr { page-break-inside: avoid; }
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <div style="font-size: 13px; color: #475569;">משרד האוצר | אגף החשב הכללי – מערך הביטחון</div>
-                <h2 style="margin: 5px 0 0 0; font-size: 20px;">${title}</h2>
-            </div>
-            ${bodyHtml}
-        </body>
-        </html>
-    `);
-    win.document.close();
-    win.focus();
-    setTimeout(() => { win.print(); }, 400);
 }
 
 
