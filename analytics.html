@@ -277,7 +277,7 @@
         </div>
         <div id="equipCheckModalBody"></div>
         <div class="no-print" style="display:flex; gap:10px; margin-top:20px;">
-            <button type="button" onclick="window.print()" style="flex:1; background:#0f172a; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:bold; cursor:pointer;">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" onclick="printCleanEquipReport()" style="flex:1; background:#0f172a; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:bold; cursor:pointer;">🖨️ הדפס / שמור כ-PDF</button>
             <button type="button" onclick="document.getElementById('equipCheckModal').style.display='none'" style="background:#e2e8f0; color:#0f172a; border:none; padding:12px 18px; border-radius:8px; font-weight:bold; cursor:pointer;">✕ סגור</button>
         </div>
     </div>
@@ -772,6 +772,57 @@ function toggleEquipSummarySection(btn) {
     const isHidden = summaryEl.style.display === 'none';
     summaryEl.style.display = isHidden ? 'block' : 'none';
     btn.textContent = isHidden ? '🔽 הסתר סיכום חוסרים ובלאי' : '📊 הצג סיכום חוסרים ובלאי';
+}
+function printCleanEquipReport() {
+    const title = document.getElementById('equipCheckModalTitle').textContent;
+    
+    // וידוא שתיבת סיכום החוסרים והבלאי פתוחה לפני ההעתקה להדפסה
+    const summaryEl = document.getElementById('equipSummarySection');
+    const wasHidden = summaryEl && summaryEl.style.display === 'none';
+    if (summaryEl) summaryEl.style.display = 'block';
+
+    // שכפול תוכן הדוח והסרת כפתורים שלא צריכים להופיע בהדפסה
+    const clone = document.getElementById('equipCheckModalBody').cloneNode(true);
+    clone.querySelectorAll('.no-print').forEach(el => el.remove());
+    const bodyHtml = clone.innerHTML;
+
+    // החזרת מצב התצוגה על המסך לקדמותו
+    if (summaryEl && wasHidden) summaryEl.style.display = 'none';
+
+    const win = window.open('', '_blank');
+    if (!win) {
+        alert("הדפדפן חסם את חלון ההדפסה. נא לאשר חלונות קופצים (Pop-ups) עבור אתר זה.");
+        return;
+    }
+
+    win.document.write(`
+        <!DOCTYPE html>
+        <html dir="rtl" lang="he">
+        <head>
+            <meta charset="UTF-8">
+            <title>${title}</title>
+            <style>
+                @page { size: landscape; margin: 12mm; }
+                body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; padding: 15px; }
+                .header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 15px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+                th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: right; vertical-align: top; }
+                th { background: #f1f5f9 !important; font-weight: bold; -webkit-print-color-adjust: exact; }
+                tr { page-break-inside: avoid; }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <div style="font-size: 13px; color: #475569;">משרד האוצר | אגף החשב הכללי – מערך הביטחון</div>
+                <h2 style="margin: 5px 0 0 0; font-size: 20px;">${title}</h2>
+            </div>
+            ${bodyHtml}
+        </body>
+        </html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
 }
 
 
