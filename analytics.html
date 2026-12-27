@@ -268,6 +268,20 @@
         <div id="drilldownTableArea"></div>
     </div>
 </div>
+    <!-- חלון צף לדוח סיכום בדיקת ציוד חודשי -->
+<div id="equipCheckModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; padding:15px;" onclick="if(event.target===this) this.style.display='none'">
+    <div id="equipCheckModalContent" style="background:#fff; width:100%; max-width:850px; max-height:90vh; overflow-y:auto; border-radius:12px; padding:24px; border:2px solid #0f172a;">
+        <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:15px;">
+            <div style="font-size:13px; color:#475569;">משרד האוצר | אגף החשב הכללי – מערך הביטחון</div>
+            <h2 id="equipCheckModalTitle" style="margin:6px 0 0 0; color:#0f172a;"></h2>
+        </div>
+        <div id="equipCheckModalBody"></div>
+        <div class="no-print" style="display:flex; gap:10px; margin-top:20px;">
+            <button type="button" onclick="printEquipCheckModal()" style="flex:1; background:#0f172a; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:bold; cursor:pointer;">🖨️ הדפס / שמור כ-PDF</button>
+            <button type="button" onclick="document.getElementById('equipCheckModal').style.display='none'" style="background:#e2e8f0; color:#0f172a; border:none; padding:12px 18px; border-radius:8px; font-weight:bold; cursor:pointer;">✕ סגור</button>
+        </div>
+    </div>
+</div>
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyT0_9TGCgkA4BqUn9jyY_ET46DUPBoyl8wZUqW_-IsgS5_OkfT-rA2XEwsq0z2qJA/exec";
     let rawData = null;
@@ -448,7 +462,17 @@
         document.getElementById('drillsArea').innerHTML = drillHtml || '<p style="color:#64748b;">אין תרגילים מתועדים בתקופה זו.</p>';
 
         // 2. תיבת ציוד נפרדת (כולל מדדי בקרת ציוד + טבלת חוסרים)
-        let equipHtml = '';
+             let equipHtml = `
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+                <button type="button" onclick="openEquipSheetReport('בדיקת ציוד')" style="flex:1; min-width:180px; background:#0369a1; color:#fff; border:none; padding:10px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">
+                    📋 דוח חודשי: בדיקת ציוד
+                </button>
+                <button type="button" onclick="openEquipSheetReport('בדיקת ציוד 2')" style="flex:1; min-width:180px; background:#0f766e; color:#fff; border:none; padding:10px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">
+                    📋 דוח חודשי: בדיקת ציוד 2
+                </button>
+            </div>
+        `;
+
         const totalShiftsCount = shifts.length;
         const okShiftsCount = totalShiftsCount - missingEquipShifts.length;
         const okPercent = totalShiftsCount > 0 ? Math.round((okShiftsCount / totalShiftsCount) * 100) : 100;
