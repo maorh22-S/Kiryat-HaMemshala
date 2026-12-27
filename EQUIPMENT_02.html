@@ -460,7 +460,7 @@
         sizeLabel.textContent = "בחר מידה:";
         sizeBox.appendChild(sizeLabel);
 
-        ["S", "M", "L"].forEach((sz) => {
+        ["S", "M", "L","XL"].forEach((sz) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "size-btn" + (savedSizes[text] === sz ? " selected" : "");
