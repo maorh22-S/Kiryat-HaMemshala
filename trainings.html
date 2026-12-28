@@ -557,9 +557,13 @@ function renderFollowupGrid() {
   grid.innerHTML = '';
 
   // שליפת כל העובדים מתוך התיבות הקיימות בדף כדי לא להיות תלויים בשם המשתנה הגלובלי
-  const allEmpNames = Array.from(document.querySelectorAll('#empGrid input[type="checkbox"]'))
-    .map(cb => cb.value || cb.dataset.name || cb.parentElement.textContent.trim())
-    .filter(Boolean);
+   const allEmpNames = Array.from(document.querySelectorAll('#empGrid input[type="checkbox"]'))
+    .map(cb => {
+      const container = cb.closest('label') || cb.parentElement;
+      return container ? container.textContent.trim() : '';
+    })
+    .filter(name => name && name !== 'on');
+
 
   // הצג רק עובדים שלא סומנו כמשתתפים בהדרכה המקורית
   const absentEmployees = allEmpNames.filter(name => !selectedNames.has(name));
