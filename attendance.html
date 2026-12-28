@@ -399,8 +399,6 @@
 
         document.getElementById('kpiTotalShifts').textContent = filteredShifts.length;
         document.getElementById('kpiActiveWorkers').textContent = list.filter(w => w.total > 0).length;
-        document.getElementById('kpiTotalAttendances').textContent = totalAttendancesSum;
-
         if (list.length === 0) {
             document.getElementById('tableArea').innerHTML = '<p style="text-align:center; color:#64748b; padding:20px;">לא נמצאו עובדים תואמים לסינון.</p>';
             return;
