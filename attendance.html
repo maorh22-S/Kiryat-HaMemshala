@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מעקב וסיכום נוכחות עובדים - מערך הביטחון</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f0f2f5;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 1000px;
+            padding: 28px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(15, 23, 42, 0.08);
+            box-sizing: border-box;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .back-btn {
+            background-color: #64748b;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .back-btn:hover { background-color: #475569; }
+        .page-title {
+            text-align: center;
+            font-size: 26px;
+            font-weight: bold;
+            color: #0f766e;
+            background-color: #f0fdfa;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ccfbf1;
+        }
+        .filters-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            margin-bottom: 20px;
+            align-items: flex-end;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 140px;
+        }
+        .filter-group label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #334155;
+        }
+        select, input[type="text"] {
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            background: #fff;
+        }
+        .kpi-row {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            flex: 1;
+            min-width: 150px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            text-align: center;
+        }
+        .kpi-val {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0f766e;
+        }
+        .kpi-label {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 10px 12px;
+            text-align: right;
+        }
+        th {
+            background-color: #0f172a;
+            color: #ffffff;
+            font-weight: bold;
+        }
+        tr:nth-child(even) { background-color: #f8fafc; }
+        .badge-count {
+            display: inline-block;
+            background: #dcfce7;
+            color: #166534;
+            font-weight: bold;
+            padding: 3px 10px;
+            border-radius: 12px;
+            border: 1px solid #bbf7d0;
+        }
+        .btn-details {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .btn-details:hover { background: #0369a1; }
+        .btn-print {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            height: 37px;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .modal-content {
+            background: #ffffff;
+            width: 100%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border-radius: 12px;
+            padding: 22px;
+            border: 2px solid #0f172a;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; max-width: 100%; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar no-print">
+        <a href="javascript:history.back()" class="back-btn">🔙 חזרה לתפריט מנהלים</a>
+        <div style="font-size: 14px; color: #475569; font-weight: bold;">קריית ממשלה מחוזית י-ם – מערך הביטחון</div>
+    </div>
+
+    <div class="page-title">📊 מעקב וסיכום נוכחות עובדים</div>
+
+    <div class="filters-bar no-print">
+        <div class="filter-group">
+            <label>שנה:</label>
+            <select id="yearFilter" onchange="renderAttendance()"></select>
+        </div>
+        <div class="filter-group">
+            <label>חודש:</label>
+            <select id="monthFilter" onchange="renderAttendance()">
+                <option value="ALL">כל השנה</option>
+                <option value="1">ינואר (01)</option>
+                <option value="2">פברואר (02)</option>
+                <option value="3">מרץ (03)</option>
+                <option value="4">אפריל (04)</option>
+                <option value="5">מאי (05)</option>
+                <option value="6">יוני (06)</option>
+                <option value="7">יולי (07)</option>
+                <option value="8">אוגוסט (08)</option>
+                <option value="9">ספטמבר (09)</option>
+                <option value="10">אוקטובר (10)</option>
+                <option value="11">נובמבר (11)</option>
+                <option value="12">דצמבר (12)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>תפקיד:</label>
+            <select id="roleFilter" onchange="renderAttendance()">
+                <option value="ALL">כל התפקידים</option>
+                <option value="מאבטח">מאבטחים</option>
+                <option value="בודקת">בודקות</option>
+                <option value="מוקדניות">מוקדניות</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>חיפוש עובד:</label>
+            <input type="text" id="searchInput" placeholder="הקלד שם עובד..." onkeyup="renderAttendance()">
+        </div>
+        <button type="button" class="btn-print" onclick="window.print()">🖨️ הדפס / PDF</button>
+    </div>
+
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-val" id="kpiTotalShifts">0</div>
+            <div class="kpi-label">סה"כ דוחות משמרת בתקופה</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-val" id="kpiActiveWorkers">0</div>
+            <div class="kpi-label">עובדים פעילים (עם נוכחות)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-val" id="kpiTotalAttendances">0</div>
+            <div class="kpi-label">סה"כ משמרות מצטבר</div>
+        </div>
+    </div>
+
+    <div id="tableArea">
+        <p style="text-align: center; padding: 25px; color: #64748b;">🔄 טוען נתוני נוכחות מהגיליון...</p>
+    </div>
+</div>
+
+<div id="workerDetailsModal" class="modal-overlay" onclick="if(event.target===this) this.style.display='none'">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px;">
+            <h3 id="modalWorkerName" style="margin: 0; color: #0f172a;">פירוט משמרות לעובד</h3>
+            <button type="button" onclick="document.getElementById('workerDetailsModal').style.display='none'" style="background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">✕ סגור</button>
+        </div>
+        <div id="modalWorkerBody"></div>
+    </div>
+</div>
+
+<script>
+    // הכנס כאן את כתובת ה-Web App שלך (המסתיימת ב-/exec)
+    const GOOGLE_SCRIPT_URL = "הדבק_כאן_את_כתובת_ה_EXEC_שלך";
+
+    let allShiftReports = [];
+    let allEmployees = [];
+    let workerHistoryMap = {};
+
+    window.addEventListener('DOMContentLoaded', () => {
+        initFilters();
+        loadData();
+    });
+
+    function initFilters() {
+        const now = new Date();
+        const curYear = now.getFullYear();
+        const curMonth = now.getMonth() + 1;
+
+        const yearSel = document.getElementById('yearFilter');
+        for (let y = curYear; y >= curYear - 2; y--) {
+            const opt = document.createElement('option');
+            opt.value = String(y);
+            opt.textContent = String(y);
+            yearSel.appendChild(opt);
+        }
+        document.getElementById('monthFilter').value = String(curMonth);
+    }
+    async function loadData() {
+        try {
+            const res = await fetch(GOOGLE_SCRIPT_URL);
+            const data = await res.json();
+            allShiftReports = data.shiftReports || [];
+            allEmployees = data.employees || [];
+            renderAttendance();
+        } catch (err) {
+            console.error(err);
+            document.getElementById('tableArea').innerHTML = '<p style="color:#dc2626; text-align:center;">❌ שגיאה בטעינת הנתונים מהגיליון.</p>';
+        }
+    }
+
+    function renderAttendance() {
+        const year = document.getElementById('yearFilter').value;
+        const month = document.getElementById('monthFilter').value;
+        const roleFilter = document.getElementById('roleFilter').value;
+        const search = document.getElementById('searchInput').value.trim().toLowerCase();
+
+        const filteredShifts = allShiftReports.filter(rep => {
+            if (!rep.date) return false;
+            const parts = String(rep.date).split('-');
+            if (parts[0] !== year) return false;
+            if (month !== 'ALL' && Number(parts[1]) !== Number(month)) return false;
+            return true;
+        });
+
+        const roleByName = {};
+        allEmployees.forEach(emp => {
+            if (emp && emp.name) roleByName[emp.name.trim()] = (emp.role || '').trim();
+        });
+
+        workerHistoryMap = {};
+        allEmployees.forEach(emp => {
+            if (emp && emp.name) {
+                workerHistoryMap[emp.name.trim()] = {
+                    name: emp.name.trim(),
+                    role: (emp.role || 'כללי').trim(),
+                    total: 0,
+                    morning: 0,
+                    noon: 0,
+                    night: 0,
+                    logs: []
+                };
+            }
+        });
+
+        let totalAttendancesSum = 0;
+
+        filteredShifts.forEach(rep => {
+            const rawList = rep.participants || rep.attendees || '';
+            const names = String(rawList).split(',').map(s => s.trim()).filter(Boolean);
+
+            names.forEach(name => {
+                if (!workerHistoryMap[name]) {
+                    workerHistoryMap[name] = {
+                        name: name,
+                        role: roleByName[name] || 'נוסף ידנית',
+                        total: 0,
+                        morning: 0,
+                        noon: 0,
+                        night: 0,
+                        logs: []
+                    };
+                }
+                const entry = workerHistoryMap[name];
+                entry.total++;
+                totalAttendancesSum++;
+
+                const shiftName = String(rep.shift || '');
+                if (shiftName.includes('בוקר')) entry.morning++;
+                else if (shiftName.includes('צהריים')) entry.noon++;
+                else if (shiftName.includes('לילה')) entry.night++;
+
+                entry.logs.push({ date: rep.date, shift: rep.shift, leader: rep.leader || '-' });
+            });
+        });
+
+        const list = Object.values(workerHistoryMap)
+            .filter(w => {
+                if (roleFilter !== 'ALL' && !w.role.includes(roleFilter)) return false;
+                if (search && !w.name.toLowerCase().includes(search)) return false;
+                return true;
+            })
+            .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'he'));
+
+        document.getElementById('kpiTotalShifts').textContent = filteredShifts.length;
+        document.getElementById('kpiActiveWorkers').textContent = list.filter(w => w.total > 0).length;
+        document.getElementById('kpiTotalAttendances').textContent = totalAttendancesSum;
+
+        if (list.length === 0) {
+            document.getElementById('tableArea').innerHTML = '<p style="text-align:center; color:#64748b; padding:20px;">לא נמצאו עובדים תואמים לסינון.</p>';
+            return;
+        }
+
+        let html = '<table><thead><tr>' +
+            '<th>#</th>' +
+            '<th>שם העובד</th>' +
+            '<th>תפקיד</th>' +
+            '<th>סה"כ משמרות</th>' +
+            '<th>בוקר</th>' +
+            '<th>צהריים</th>' +
+            '<th>לילה</th>' +
+            '<th class="no-print">פירוט</th>' +
+            '</tr></thead><tbody>';
+
+        list.forEach((w, idx) => {
+            const safeName = w.name.replace(/'/g, "\\'");
+            html += '<tr>' +
+                `<td>${idx + 1}</td>` +
+                `<td><strong>${w.name}</strong></td>` +
+                `<td>${w.role}</td>` +
+                `<td><span class="badge-count">${w.total}</span></td>` +
+                `<td>${w.morning}</td>` +
+                `<td>${w.noon}</td>` +
+                `<td>${w.night}</td>` +
+                `<td class="no-print"><button type="button" class="btn-details" onclick="openWorkerLogs('${safeName}')">📅 תאריכים</button></td>` +
+                '</tr>';
+        });
+
+        html += '</tbody></table>';
+        document.getElementById('tableArea').innerHTML = html;
+    }
+
+    function openWorkerLogs(name) {
+        const worker = workerHistoryMap[name];
+        if (!worker) return;
+
+        document.getElementById('modalWorkerName').textContent = `פירוט משמרות: ${worker.name} (${worker.total} משמרות)`;
+        const bodyEl = document.getElementById('modalWorkerBody');
+
+        if (worker.logs.length === 0) {
+            bodyEl.innerHTML = '<p style="color:#64748b; text-align:center;">אין משמרות רשומות לעובד זה בתקופה שנבחרה.</p>';
+        } else {
+            const sortedLogs = [...worker.logs].sort((a, b) => b.date.localeCompare(a.date));
+            let rowsHtml = sortedLogs.map(l => `<tr><td>${l.date}</td><td>${l.shift}</td><td>${l.leader}</td></tr>`).join('');
+            bodyEl.innerHTML = `<table><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+        }
+
+        document.getElementById('workerDetailsModal').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
