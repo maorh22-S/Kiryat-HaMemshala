@@ -232,6 +232,7 @@
             <input type="text" id="searchInput" placeholder="הקלד שם עובד..." onkeyup="renderAttendance()">
         </div>
         <button type="button" class="btn-print" onclick="window.print()">🖨️ הדפס / PDF</button>
+        <button type="button" onclick="openDailyRosterModal()" style="background: #0284c7; color: white; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; height: 37px;">📅 נוכחות לפי יום</button>
     </div>
 
     <div class="kpi-row">
@@ -263,6 +264,20 @@
         <div id="modalWorkerBody"></div>
     </div>
 </div>
+<!-- חלון צף לנוכחות יומית מחולקת לפי משמרות -->
+<div id="dailyRosterModal" class="modal-overlay" onclick="if(event.target===this) this.style.display='none'">
+    <div class="modal-content" style="max-width: 720px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="margin: 0; color: #0f172a;">📅 נוכחות יומית לפי משמרות</h3>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="date" id="dailyRosterDateInput" onchange="renderDailyRoster()" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px;">
+                <button type="button" onclick="document.getElementById('dailyRosterModal').style.display='none'" style="background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">✕ סגור</button>
+            </div>
+        </div>
+        <div id="dailyRosterBody"></div>
+    </div>
+</div>
+   
 
 <script>
     // הכנס כאן את כתובת ה-Web App שלך (המסתיימת ב-/exec)
@@ -431,6 +446,69 @@
         }
 
         document.getElementById('workerDetailsModal').style.display = 'flex';
+    }
+     function openDailyRosterModal() {
+        const dateInput = document.getElementById('dailyRosterDateInput');
+        if (!dateInput.value) {
+            dateInput.value = new Date().toISOString().split('T')[0];
+        }
+        renderDailyRoster();
+        document.getElementById('dailyRosterModal').style.display = 'flex';
+    }
+
+    function renderDailyRoster() {
+        const selectedDate = document.getElementById('dailyRosterDateInput').value;
+        const bodyEl = document.getElementById('dailyRosterBody');
+        if (!selectedDate) return;
+
+        // סינון דוחות המשמרת של היום שנבחר
+        const dayShifts = allShiftReports.filter(rep => String(rep.date).trim() === selectedDate);
+
+        if (dayShifts.length === 0) {
+            bodyEl.innerHTML = `<p style="text-align:center; color:#64748b; padding:25px;">לא נמצאו דוחות משמרת עבור תאריך <strong>${selectedDate}</strong>.</p>`;
+            return;
+        }
+
+        const shiftGroups = [
+            { title: '☀️ משמרת בוקר', match: 'בוקר', bg: '#eff6ff', border: '#bfdbfe', color: '#1e3a8a' },
+            { title: '🌤️ משמרת צהריים', match: 'צהריים', bg: '#fffbeb', border: '#fde68a', color: '#92400e' },
+            { title: '🌙 משמרת לילה', match: 'לילה', bg: '#f1f5f9', border: '#cbd5e1', color: '#0f172a' }
+        ];
+
+        let html = '<div style="display:flex; flex-direction:column; gap:14px;">';
+
+        shiftGroups.forEach(grp => {
+            const matchingReports = dayShifts.filter(r => String(r.shift || '').includes(grp.match));
+            
+            // איסוף כל השמות ואחמ"ש למשמרת זו
+            const workersSet = new Set();
+            const leaders = [];
+            matchingReports.forEach(r => {
+                if (r.leader) leaders.push(r.leader);
+                const rawList = r.participants || r.attendees || '';
+                String(rawList).split(',').map(s => s.trim()).filter(Boolean).forEach(n => workersSet.add(n));
+            });
+
+            const workersArr = Array.from(workersSet);
+
+            html += `
+                <div style="border: 1px solid ${grp.border}; border-radius: 8px; overflow: hidden;">
+                    <div style="background: ${grp.bg}; color: ${grp.color}; padding: 10px 14px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
+                        <span>${grp.title} ${leaders.length ? `(אחמ"ש: ${leaders.join(', ')})` : ''}</span>
+                        <span style="background: #fff; padding: 2px 10px; border-radius: 12px; font-size: 13px; border: 1px solid ${grp.border};">${workersArr.length} עובדים</span>
+                    </div>
+                    <div style="padding: 12px 14px; background: #fff;">
+                        ${workersArr.length > 0
+                            ? `<div style="display:flex; flex-wrap:wrap; gap:8px;">${workersArr.map(w => `<span style="background:#f8fafc; border:1px solid #cbd5e1; padding:5px 10px; border-radius:6px; font-size:14px; font-weight:600;">${w}</span>`).join('')}</div>`
+                            : `<span style="color:#64748b; font-size:14px;">לא דווחה משמרת / לא רשומים עובדים</span>`
+                        }
+                    </div>
+                </div>
+            `;
+        });
+
+        html += '</div>';
+        bodyEl.innerHTML = html;
     }
 </script>
 </body>
