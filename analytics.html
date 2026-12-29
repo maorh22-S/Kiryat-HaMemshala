@@ -903,36 +903,7 @@ function printCleanEquipReport() {
     win.focus();
     setTimeout(() => { win.print(); }, 400);
 }
-let nextWeekChartInstance = null;
-let nextWeekLoaded = false;
 
-async function toggleNextWeekSection() {
-  const content = document.getElementById('nextWeekContent');
-  const toggleText = document.getElementById('nextWeekToggleText');
-  const summaryEl = document.getElementById('nextWeekSummaryText');
-  const isHidden = content.style.display === 'none';
-
-  content.style.display = isHidden ? 'block' : 'none';
-  toggleText.textContent = isHidden ? '▲ סגור פירוט' : '▼ פתח פירוט';
-
-  if (isHidden && !nextWeekLoaded) {
-    if (summaryEl) summaryEl.textContent = '⏳ טוען נתוני הגשות מהגיליון...';
-    try {
-      const apiUrl = typeof GOOGLE_SCRIPT_URL !== 'undefined' ? GOOGLE_SCRIPT_URL : SCRIPT_URL;
-      const res = await fetch(`${apiUrl}?type=nextWeekStats`);
-      const data = await res.json();
-      if (data && data.nextWeekStats) {
-        renderNextWeekChart(data.nextWeekStats);
-        nextWeekLoaded = true;
-      } else {
-        throw new Error('השרת לא החזיר נתוני nextWeekStats (בדוק פריסה חדשה ב-Apps Script)');
-      }
-    } catch (err) {
-      console.error('שגיאה בטעינת נתוני הגשות:', err);
-      if (summaryEl) summaryEl.textContent = '❌ ' + err.message;
-    }
-  }
-}
 let nextWeekLoaded = false;
 
 async function toggleNextWeekSection() {
