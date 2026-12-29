@@ -243,7 +243,7 @@
           </div>
         </div>
 
-                <!-- תיבה 1: אירועים ועיכובים -->
+        <!-- תיבה 1: אירועים ועיכובים -->
         <details class="report-accordion">
             <summary id="summaryIncidentsTitle">🚨 פירוט אירועים חריגים ועיכובים</summary>
             <div class="accordion-body" id="incidentsSummaryArea"></div>
@@ -261,7 +261,6 @@
             <div class="accordion-body" id="equipArea"></div>
         </details>
 
-
         <!-- תיבה 4: הדרכות ורענונים -->
         <details class="report-accordion">
             <summary id="summaryTrainingsTitle">🎓 סיכום הדרכות ורענונים מקצועיים</summary>
@@ -273,9 +272,8 @@
             <summary id="summaryDisciplineTitle">⏱️ סיכום משמעת וסגירת מתקן</summary>
             <div class="accordion-body" id="disciplineAndCloseArea"></div>
         </details>
-
     </div>
-            <!-- תצוגת דף פירוט ללחיצה על קוביה -->
+    <!-- תצוגת דף פירוט ללחיצה על קוביה -->
     <div id="drilldownView" style="display: none;">
         <div class="top-bar no-print" style="background: #f8fafc; padding: 12px 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
             <button type="button" class="back-btn" style="background-color: #1e3a8a; font-size: 15px;" onclick="closeDrilldown()">חזרה לדף מנהלים ⬅</button>
@@ -285,7 +283,7 @@
         <div id="drilldownTableArea"></div>
     </div>
 </div>
-    <!-- חלון צף לדוח סיכום בדיקת ציוד חודשי -->
+<!-- חלון צף לדוח סיכום בדיקת ציוד חודשי -->
 <div id="equipCheckModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; padding:15px;" onclick="if(event.target===this) this.style.display='none'">
     <div id="equipCheckModalContent" style="background:#fff; width:100%; max-width:850px; max-height:90vh; overflow-y:auto; border-radius:12px; padding:24px; border:2px solid #0f172a;">
         <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:15px;">
@@ -326,7 +324,7 @@
                 generateSummary();
             })
             .catch(err => {
-                document.getElementById('loader').textContent = '❌ שגיאה בטעינת הנתונים: ' + err.message;
+            document.getElementById('loader').textContent = '❌ שגיאה בטעינת הנתונים: ' + err.message;
             });
     });
 
@@ -517,7 +515,6 @@
                 </div>
             `;
         }
-
         if (missingEquipShifts.length > 0) {
             equipHtml += '<table class="detail-table"><thead><tr><th>תאריך</th><th>משמרת</th><th>אחמ"ש</th><th>פירוט חוסר ציוד</th></tr></thead><tbody>';
             missingEquipShifts.forEach(s => {
@@ -526,7 +523,6 @@
             equipHtml += '</tbody></table>';
         }
         document.getElementById('equipArea').innerHTML = equipHtml || '<p style="color:#64748b;">אין דיווחי חוסר ציוד בתקופה זו.</p>';
-
 
         let discHtml = '';
         if (notes.length > 0) {
@@ -574,7 +570,6 @@
         }
         document.getElementById('trainingsSummaryArea').innerHTML = trainHtml || '<p style="color:#64748b;">אין הדרכות מתועדות בתקופה זו.</p>';
 
-
         // עדכון כמויות בראשי התיבות המתקפלות
         document.getElementById('summaryIncidentsTitle').textContent = `🚨 פירוט אירועים חריגים ועיכובים (${incidents.length + delays.length})`;
         document.getElementById('summaryDrillsTitle').textContent = `🎯 סיכום תרגילים במשמרות (${drills.length})`;
@@ -583,7 +578,6 @@
         document.getElementById('summaryDisciplineTitle').textContent = `⏱️ סיכום משמעת וסגירת מתקן (${notes.length + abnormalClosings.length})`;
 
     }
-
     function openDrilldown(category) {
         const d = currentFiltered;
         const titleEl = document.getElementById('drilldownTitle');
@@ -752,7 +746,6 @@ async function openEquipSheetReport(sheetName) {
         }
         summaryHtml += `</div>`;
 
-
         // בלוק 2: דיווחי בלאי / חוסר פרטניים
         summaryHtml += `<div id="wearReportsBlock" style="margin-top:14px; padding-top:12px; border-top:1px dashed #fcd34d;">`;
         summaryHtml += `<h4 style="margin:0 0 8px 0; color:#0f172a;">🛠️ דיווחי בלאי / חוסר פרטניים (${wearReports.length}):</h4>`;
@@ -868,7 +861,6 @@ function printCleanEquipReport() {
         if (wearClone) wearClone.remove();
         if (tableClone) tableClone.remove();
     }
-
     const bodyHtml = clone.innerHTML;
 
     if (!isOnlyMissingMode && summaryEl && wasHidden) {
@@ -880,7 +872,6 @@ function printCleanEquipReport() {
         alert("הדפדפן חסם את חלון ההדפסה. נא לאשר חלונות קופצים (Pop-ups) עבור אתר זה.");
         return;
     }
-
     win.document.write(`
         <!DOCTYPE html>
         <html dir="rtl" lang="he">
@@ -957,8 +948,11 @@ function renderNextWeekChart(stats) {
     nextWeekChartInstance.destroy();
   }
 
-  const hasData = totalChart > 0;
-  const chartData = hasData ? [submitted, pending, vacation] :;
+  const hasData = totalChart > 0;  let chartData =;
+  if (hasData) {
+    chartData = [submitted, pending, vacation];
+  }
+
   const chartColors = hasData ? ['#16a34a', '#dc2626', '#f59e0b'] : ['#e2e8f0'];
 
   nextWeekChartInstance = new Chart(ctx, {
