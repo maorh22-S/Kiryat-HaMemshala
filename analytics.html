@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>לוח בקרה וסיכומים - מערך הביטחון</title>
-        <script src="https://jsdelivr.net"></script>
+    <script src="https://jsdelivr.net"></script>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -322,6 +322,8 @@
                 document.getElementById('loader').style.display = 'none';
                 document.getElementById('dashboardContent').style.display = 'block';
                 generateSummary();
+                renderNextWeekChart(data.nextWeekStats);
+
             })
             .catch(err => {
             document.getElementById('loader').textContent = '❌ שגיאה בטעינת הנתונים: ' + err.message;
