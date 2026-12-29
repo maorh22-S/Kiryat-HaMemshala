@@ -878,7 +878,7 @@
         }
 
         try {
-            const url = `${GOOGLE_SCRIPT_URL}?type=shiftRoster&date=${encodeURIComponent(dateVal)}&shift=${encodeURIComponent(shiftVal)}`;
+            const url = `${GOOGLE_SCRIPT_URL}?type=shiftRoster&source=shiftReport&date=${encodeURIComponent(dateVal)}&shift=${encodeURIComponent(shiftVal)}`;
             const res = await fetch(url);
             const rawText = await res.text();
             let data;
