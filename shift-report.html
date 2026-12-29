@@ -860,8 +860,13 @@
     }
     async function fetchEmployeesFromRoster() {
         // שליפת התאריך והמשמרת מהשדות הקיימים בדוח המשמרת
-        const dateEl = document.querySelector('#shiftDate, #reportDate, input[type="date"]');
-        const shiftEl = document.querySelector('#shiftSelect, #reportShift, select');
+        const dateEl = document.getElementById('reportDate') || document.getElementById('shiftDate') || document.querySelector('input[type="date"]');
+        // מוצא בדיוק את תיבת הבחירה שמכילה את האפשרויות בוקר/צהריים/לילה
+        const shiftEl = document.getElementById('reportShift') || document.getElementById('shiftSelect') || Array.from(document.querySelectorAll('select')).find(s => s.innerText.includes('צהריים') || s.innerText.includes('בוקר'));
+        
+        const dateVal = dateEl ? dateEl.value : '';
+        const shiftVal = shiftEl ? shiftEl.value : '';
+
         const dateVal = dateEl ? dateEl.value : '';
         const shiftVal = shiftEl ? shiftEl.value : '';
 
