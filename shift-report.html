@@ -357,6 +357,8 @@
                 <input type="text" id="empSearch" placeholder="🔍 חפש עובד לפי שם..." onkeyup="filterEmpList()" style="max-width: 240px; padding: 7px;">
                 <button type="button" onclick="toggleAllVisibleEmps(true)" style="padding: 7px 12px; border-radius: 5px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">סמן הכל</button>
                 <button type="button" onclick="toggleAllVisibleEmps(false)" style="padding: 7px 12px; border-radius: 5px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">נקה בחירה</button>
+                <button type="button" id="loadEmpsBtn" onclick="fetchEmployeesFromRoster()" style="padding: 7px 12px; border-radius: 5px; border: 1px solid #f59e0b; background: #fef3c7; color: #92400e; font-weight: bold; cursor: pointer;">📥 משוך עובדים מהסידור</button>
+
             </div>
             <div class="emp-grid" id="empGrid">🔄 טוען רשימת עובדים...</div>
         </div>
@@ -855,6 +857,64 @@
     function updateSelectedCount() {
         const el = document.getElementById('selectedCount');
         if (el) el.textContent = selectedNames.size;
+    }
+    async function fetchEmployeesFromRoster() {
+        // שליפת התאריך והמשמרת מהשדות הקיימים בדוח המשמרת
+        const dateEl = document.querySelector('#shiftDate, #reportDate, input[type="date"]');
+        const shiftEl = document.querySelector('#shiftSelect, #reportShift, select');
+        const dateVal = dateEl ? dateEl.value : '';
+        const shiftVal = shiftEl ? shiftEl.value : '';
+
+        if (!dateVal) {
+            alert("⚠️ נא לבחור תאריך משמרת לפני משיכת העובדים.");
+            return;
+        }
+
+        const btn = document.getElementById('loadEmpsBtn');
+        const origText = btn ? btn.textContent : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "⏳ מושך שיבוץ...";
+        }
+
+        try {
+            const url = `${GOOGLE_SCRIPT_URL}?type=shiftRoster&date=${encodeURIComponent(dateVal)}&shift=${encodeURIComponent(shiftVal)}`;
+            const res = await fetch(url);
+            const rawText = await res.text();
+            let data;
+            try {
+                data = JSON.parse(rawText);
+            } catch (e) {
+                throw new Error("השרת החזיר תגובה לא תקינה: " + rawText.slice(0, 150));
+            }
+
+            if (data.error) {
+                alert("❌ שגיאה מהגיליון:\n" + data.error);
+                return;
+            }
+
+            if (data.workers && data.workers.length > 0) {
+                selectedNames.clear();
+                data.workers.forEach(item => {
+                    const name = typeof item === 'string' ? item.trim() : (item.name || '').trim();
+                    if (name) selectedNames.add(name);
+                });
+
+                updateHiddenAndBadge();
+                renderEmpGrid();
+                alert(`✅ נמשכו וסומנו ${selectedNames.size} עובדים מהסידור!`);
+            } else {
+                alert("⚠️ לא נמצאו עובדים רשומים בסידור לתאריך ולמשמרת שנבחרו.");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("❌ שגיאה במשיכת העובדים:\n" + err.message);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
     }
 
 </script>
