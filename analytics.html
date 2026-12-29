@@ -947,20 +947,19 @@ async function toggleNextWeekSection() {
   toggleText.textContent = isHidden ? '▲ סגור פירוט' : '▼ פתח פירוט';
 
   if (isHidden && !nextWeekLoaded) {
-    if (summaryEl) summaryEl.textContent = '⏳ טוען נתוני הגשות מהגיליון...';
+    if (summaryEl) summaryEl.textContent = '⏳ טוען נתונים...';
     try {
       const apiUrl = typeof GOOGLE_SCRIPT_URL !== 'undefined' ? GOOGLE_SCRIPT_URL : SCRIPT_URL;
-      const res = await fetch(`${apiUrl}?type=nextWeekStats`);
+      const res = await fetch(apiUrl + '?type=nextWeekStats');
       const data = await res.json();
       if (data && data.nextWeekStats) {
         renderNextWeekChart(data.nextWeekStats);
         nextWeekLoaded = true;
       } else {
-        throw new Error('השרת לא החזיר נתונים (בדוק פריסה חדשה ב-Apps Script)');
+        if (summaryEl) summaryEl.textContent = '❌ לא התקבלו נתונים מהגיליון';
       }
     } catch (err) {
-      console.error('שגיאה בטעינת נתוני הגשות:', err);
-      if (summaryEl) summaryEl.textContent = '❌ ' + err.message;
+      if (summaryEl) summaryEl.textContent = '❌ שגיאה: ' + err.message;
     }
   }
 }
@@ -988,47 +987,26 @@ function renderNextWeekChart(stats) {
   const container = canvas.parentElement;
 
   if (totalChart === 0) {
-    container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;font-weight:600;">אין נתוני הגשה להצגה</div>';
+    container.innerHTML = '<div style="text-align:center;padding:20px;color:#64748b;">אין נתונים להצגה</div>';
     return;
   }
 
-  const pSub = (submitted / totalChart) * 100;
-  const pPen = (pending / totalChart) * 100;
-  const stop1 = pSub.toFixed(1);
-  const stop2 = (pSub + pPen).toFixed(1);
+  const pSub = Math.round((submitted / totalChart) * 100);
+  const pPen = Math.round((pending / totalChart) * 100);
+  const pVac = Math.max(0, 100 - pSub - pPen);
+  const stop1 = pSub;
+  const stop2 = pSub + pPen;
 
   container.style.height = 'auto';
-  container.innerHTML = `
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 10px 0;">
-      <div style="
-        width: 190px;
-        height: 190px;
-        border-radius: 50%;
-        background: conic-gradient(
-          #16a34a 0% ${stop1}%,
-          #dc2626 ${stop1}% ${stop2}%,
-          #f59e0b ${stop2}% 100%
-        );
-        box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-        border: 3px solid #ffffff;
-      "></div>
-
-      <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; font-size: 0.9rem; font-weight: 600;">
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span style="width: 12px; height: 12px; border-radius: 3px; background: #16a34a; display: inline-block;"></span>
-          <span>הגישו: ${submitted} (${Math.round(pSub)}%)</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span style="width: 12px; height: 12px; border-radius: 3px; background: #dc2626; display: inline-block;"></span>
-          <span>לא הגישו: ${pending} (${Math.round(pPen)}%)</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span style="width: 12px; height: 12px; border-radius: 3px; background: #f59e0b; display: inline-block;"></span>
-          <span>חופשה: ${vacation} (${Math.round(100 - pSub - pPen)}%)</span>
-        </div>
-      </div>
-    </div>
-  `;
+  container.innerHTML =
+    '<div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0;">' +
+      '<div style="width:180px;height:180px;border-radius:50%;background:conic-gradient(#16a34a 0% ' + stop1 + '%, #dc2626 ' + stop1 + '% ' + stop2 + '%, #f59e0b ' + stop2 + '% 100%);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.08);"></div>' +
+      '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:12px;font-size:0.9rem;font-weight:600;">' +
+        '<span>🟢 הגישו: ' + submitted + ' (' + pSub + '%)</span>' +
+        '<span>🔴 לא הגישו: ' + pending + ' (' + pPen + '%)</span>' +
+        '<span>🟠 חופשה: ' + vacation + ' (' + pVac + '%)</span>' +
+      '</div>' +
+    '</div>';
 }
 
 
