@@ -322,8 +322,6 @@
                 document.getElementById('loader').style.display = 'none';
                 document.getElementById('dashboardContent').style.display = 'block';
                 generateSummary();
-                renderNextWeekChart(data.nextWeekStats);
-
             })
             .catch(err => {
             document.getElementById('loader').textContent = '❌ שגיאה בטעינת הנתונים: ' + err.message;
@@ -904,27 +902,39 @@ function printCleanEquipReport() {
     setTimeout(() => { win.print(); }, 400);
 }
 let nextWeekChartInstance = null;
+let nextWeekLoaded = false;
 
-// פתיחה וסגירה של השורה בלחיצה
-function toggleNextWeekSection() {
+async function toggleNextWeekSection() {
   const content = document.getElementById('nextWeekContent');
   const toggleText = document.getElementById('nextWeekToggleText');
+  const summaryEl = document.getElementById('nextWeekSummaryText');
   const isHidden = content.style.display === 'none';
 
   content.style.display = isHidden ? 'block' : 'none';
   toggleText.textContent = isHidden ? '▲ סגור פירוט' : '▼ פתח פירוט';
 
-  // ריענון גודל התרשים מיד עם הפתיחה כדי שיוצג חד ומלא
-  if (isHidden && nextWeekChartInstance) {
-    nextWeekChartInstance.resize();
+  if (isHidden) {
+    // אם הנתונים עדיין לא נטענו, שולף אותם כעת מהגיליון
+    if (!nextWeekLoaded) {
+      if (summaryEl) summaryEl.textContent = '⏳ טוען נתוני הגשות מהגיליון...';
+      try {
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?type=nextWeekStats`);
+        const data = await res.json();
+        if (data && data.nextWeekStats) {
+          renderNextWeekChart(data.nextWeekStats);
+          nextWeekLoaded = true;
+        }
+      } catch (err) {
+        console.error('שגיאה בטעינת נתוני הגשות:', err);
+        if (summaryEl) summaryEl.textContent = '❌ שגיאה בטעינת הנתונים';
+      }
+    } else if (nextWeekChartInstance) {
+      nextWeekChartInstance.resize();
+    }
   }
 }
 
-// פונקציה לציור תרשים העוגה של הגשות לשבוע הבא
-// פונקציה לציור תרשים העוגה של הגשות לשבוע הבא מתוך לשונית Settings
 function renderNextWeekChart(stats) {
-  if (!stats) return;
-
   const submitted = Number(stats.submitted) || 0;
   const pending = Number(stats.pending) || 0;
   const vacation = Number(stats.vacation) || 0;
@@ -949,25 +959,22 @@ function renderNextWeekChart(stats) {
   if (nextWeekChartInstance) {
     nextWeekChartInstance.destroy();
   }
-   const hasData = totalChart > 0;
-  let chartData = new Array(1).fill(1);
 
-  if (hasData) {
-    chartData = [submitted, pending, vacation];
-  }
-
-  const chartColors = hasData ? ['#16a34a', '#dc2626', '#f59e0b'] : ['#e2e8f0'];
+  const hasData = totalChart > 0;
+  const chartData = hasData ? Array.of(submitted, pending, vacation) : Array.of(1);
+  const chartColors = hasData ? Array.of('#16a34a', '#dc2626', '#f59e0b') : Array.of('#e2e8f0');
+  const chartLabels = hasData ? Array.of('הגישו', 'לא הגישו', 'חופשה') : Array.of('אין נתוני הגשה');
 
   nextWeekChartInstance = new Chart(ctx, {
     type: 'pie',
     data: {
-      labels: hasData ? ['הגישו', 'לא הגישו', 'חופשה'] : ['אין נתוני הגשה'],
-      datasets: [{
+      labels: chartLabels,
+      datasets: Array.of({
         data: chartData,
         backgroundColor: chartColors,
         borderWidth: 2,
         borderColor: '#ffffff'
-      }]
+      })
     },
     options: {
       responsive: true,
@@ -985,7 +992,6 @@ function renderNextWeekChart(stats) {
     }
   });
 }
-
 
 
 </script>
