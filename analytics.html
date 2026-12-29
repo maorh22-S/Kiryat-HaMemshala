@@ -916,25 +916,31 @@ async function toggleNextWeekSection() {
   toggleText.textContent = isHidden ? '▲ סגור פירוט' : '▼ פתח פירוט';
 
   if (isHidden) {
-    // אם הנתונים עדיין לא נטענו, שולף אותם כעת מהגיליון
     if (!nextWeekLoaded) {
       if (summaryEl) summaryEl.textContent = '⏳ טוען נתוני הגשות מהגיליון...';
       try {
-        const res = await fetch(`${GOOGLE_SCRIPT_URL}?type=nextWeekStats`);
+        if (typeof Chart === 'undefined') {
+          throw new Error('ספריית התרשימים (Chart.js) עדיין לא נטענה, נסה ללחוץ שוב בעוד שנייה');
+        }
+        const apiUrl = typeof GOOGLE_SCRIPT_URL !== 'undefined' ? GOOGLE_SCRIPT_URL : SCRIPT_URL;
+        const res = await fetch(`${apiUrl}?type=nextWeekStats`);
         const data = await res.json();
         if (data && data.nextWeekStats) {
           renderNextWeekChart(data.nextWeekStats);
           nextWeekLoaded = true;
+        } else {
+          throw new Error('השרת לא החזיר נתוני nextWeekStats (בדוק פריסה חדשה ב-Apps Script)');
         }
       } catch (err) {
         console.error('שגיאה בטעינת נתוני הגשות:', err);
-        if (summaryEl) summaryEl.textContent = '❌ שגיאה בטעינת הנתונים';
+        if (summaryEl) summaryEl.textContent = '❌ ' + err.message;
       }
     } else if (nextWeekChartInstance) {
       nextWeekChartInstance.resize();
     }
   }
 }
+
 
 function renderNextWeekChart(stats) {
   const submitted = Number(stats.submitted) || 0;
