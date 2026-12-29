@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>לוח בקרה וסיכומים - מערך הביטחון</title>
-      <script src="https://jsdelivr.net"></script>
+        <script src="https://jsdelivr.net"></script>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -928,41 +928,50 @@ function toggleNextWeekSection() {
 }
 
 // פונקציה לציור תרשים העוגה של הגשות לשבוע הבא
-function renderNextWeekChart(submittedCount, pendingCount, exemptCount = 0) {
-  const total = submittedCount + pendingCount + exemptCount;
+// פונקציה לציור תרשים העוגה של הגשות לשבוע הבא מתוך לשונית Settings
+function renderNextWeekChart(stats) {
+  if (!stats) return;
+
+  const submitted = Number(stats.submitted) || 0;
+  const pending = Number(stats.pending) || 0;
+  const vacation = Number(stats.vacation) || 0;
+  const totalWorkers = Number(stats.totalWorkers) || (submitted + pending);
+  const exempt = Number(stats.exempt) || 0;
+  const totalChart = submitted + pending + vacation;
+
   const badge = document.getElementById('nextWeekCountBadge');
   if (badge) {
-    badge.textContent = total > 0 ? `(${submittedCount}/${submittedCount + pendingCount})` : '';
+    badge.textContent = totalWorkers > 0 ? `(${submitted}/${totalWorkers} הגישו)` : '';
   }
 
-  const ctx = document.getElementById('nextWeekPieChart').getContext('2d');
+  const summaryEl = document.getElementById('nextWeekSummaryText');
+  if (summaryEl) {
+    summaryEl.textContent = `סך עובדים נדרשים: ${totalWorkers} | לא צריכים להגיש: ${exempt}`;
+  }
+
+  const canvas = document.getElementById('nextWeekPieChart');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
   if (nextWeekChartInstance) {
     nextWeekChartInstance.destroy();
   }
 
-  const hasData = total > 0;
-  const labels = ['הגישו משמרות', 'טרם הגישו'];
-  const values = [submittedCount, pendingCount];
-  const colors = ['#16a34a', '#dc2626'];
+  const hasData = totalChart > 0;
+  const chartData = hasData ? [submitted, pending, vacation] :;
+  const chartColors = hasData ? ['#16a34a', '#dc2626', '#f59e0b'] : ['#e2e8f0'];
 
-  if (exemptCount > 0) {
-    labels.push('פטורים מהגשה');
-    values.push(exemptCount);
-    colors.push('#94a3b8');
-  }
-
-      nextWeekChartInstance = new Chart(ctx, {
-      type: 'pie',
-      data: {
-        labels: hasData ? labels : ['אין נתוני הגשה'],
-        datasets: [{
-          data: hasData ? values :,
-          backgroundColor: hasData ? colors : ['#e2e8f0'],
-          borderWidth: 2,
-          borderColor: '#ffffff'
-        }]
-      },
-
+  nextWeekChartInstance = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: hasData ? ['הגישו', 'לא הגישו', 'חופשה'] : ['אין נתוני הגשה'],
+      datasets: [{
+        data: chartData,
+        backgroundColor: chartColors,
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    },
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -979,6 +988,7 @@ function renderNextWeekChart(submittedCount, pendingCount, exemptCount = 0) {
     }
   });
 }
+
 
 
 </script>
