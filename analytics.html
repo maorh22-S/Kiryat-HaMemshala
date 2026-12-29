@@ -947,8 +947,9 @@ function renderNextWeekChart(stats) {
   if (nextWeekChartInstance) {
     nextWeekChartInstance.destroy();
   }
+   const hasData = totalChart > 0;
+  let chartData = new Array(1).fill(1);
 
-  const hasData = totalChart > 0;  let chartData =;
   if (hasData) {
     chartData = [submitted, pending, vacation];
   }
