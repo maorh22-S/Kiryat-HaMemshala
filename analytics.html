@@ -906,6 +906,8 @@ function printCleanEquipReport() {
 let nextWeekChartInstance = null;
 let nextWeekLoaded = false;
 
+let nextWeekLoaded = false;
+
 async function toggleNextWeekSection() {
   const content = document.getElementById('nextWeekContent');
   const toggleText = document.getElementById('nextWeekToggleText');
@@ -915,32 +917,53 @@ async function toggleNextWeekSection() {
   content.style.display = isHidden ? 'block' : 'none';
   toggleText.textContent = isHidden ? '▲ סגור פירוט' : '▼ פתח פירוט';
 
-  if (isHidden) {
-    if (!nextWeekLoaded) {
-      if (summaryEl) summaryEl.textContent = '⏳ טוען נתוני הגשות מהגיליון...';
-      try {
-        if (typeof Chart === 'undefined') {
-          throw new Error('ספריית התרשימים (Chart.js) עדיין לא נטענה, נסה ללחוץ שוב בעוד שנייה');
-        }
-        const apiUrl = typeof GOOGLE_SCRIPT_URL !== 'undefined' ? GOOGLE_SCRIPT_URL : SCRIPT_URL;
-        const res = await fetch(`${apiUrl}?type=nextWeekStats`);
-        const data = await res.json();
-        if (data && data.nextWeekStats) {
-          renderNextWeekChart(data.nextWeekStats);
-          nextWeekLoaded = true;
-        } else {
-          throw new Error('השרת לא החזיר נתוני nextWeekStats (בדוק פריסה חדשה ב-Apps Script)');
-        }
-      } catch (err) {
-        console.error('שגיאה בטעינת נתוני הגשות:', err);
-        if (summaryEl) summaryEl.textContent = '❌ ' + err.message;
+  if (isHidden && !nextWeekLoaded) {
+    if (summaryEl) summaryEl.textContent = '⏳ טוען נתוני הגשות מהגיליון...';
+    try {
+      const apiUrl = typeof GOOGLE_SCRIPT_URL !== 'undefined' ? GOOGLE_SCRIPT_URL : SCRIPT_URL;
+      const res = await fetch(`${apiUrl}?type=nextWeekStats`);
+      const data = await res.json();
+      if (data && data.nextWeekStats) {
+        renderNextWeekChart(data.nextWeekStats);
+        nextWeekLoaded = true;
+      } else {
+        throw new Error('השרת לא החזיר נתוני nextWeekStats (בדוק פריסה חדשה ב-Apps Script)');
       }
-    } else if (nextWeekChartInstance) {
-      nextWeekChartInstance.resize();
+    } catch (err) {
+      console.error('שגיאה בטעינת נתוני הגשות:', err);
+      if (summaryEl) summaryEl.textContent = '❌ ' + err.message;
     }
   }
 }
+let nextWeekLoaded = false;
 
+async function toggleNextWeekSection() {
+  const content = document.getElementById('nextWeekContent');
+  const toggleText = document.getElementById('nextWeekToggleText');
+  const summaryEl = document.getElementById('nextWeekSummaryText');
+  const isHidden = content.style.display === 'none';
+
+  content.style.display = isHidden ? 'block' : 'none';
+  toggleText.textContent = isHidden ? '▲ סגור פירוט' : '▼ פתח פירוט';
+
+  if (isHidden && !nextWeekLoaded) {
+    if (summaryEl) summaryEl.textContent = '⏳ טוען נתוני הגשות מהגיליון...';
+    try {
+      const apiUrl = typeof GOOGLE_SCRIPT_URL !== 'undefined' ? GOOGLE_SCRIPT_URL : SCRIPT_URL;
+      const res = await fetch(`${apiUrl}?type=nextWeekStats`);
+      const data = await res.json();
+      if (data && data.nextWeekStats) {
+        renderNextWeekChart(data.nextWeekStats);
+        nextWeekLoaded = true;
+      } else {
+        throw new Error('השרת לא החזיר נתונים (בדוק פריסה חדשה ב-Apps Script)');
+      }
+    } catch (err) {
+      console.error('שגיאה בטעינת נתוני הגשות:', err);
+      if (summaryEl) summaryEl.textContent = '❌ ' + err.message;
+    }
+  }
+}
 
 function renderNextWeekChart(stats) {
   const submitted = Number(stats.submitted) || 0;
@@ -962,43 +985,50 @@ function renderNextWeekChart(stats) {
 
   const canvas = document.getElementById('nextWeekPieChart');
   if (!canvas) return;
+  const container = canvas.parentElement;
 
-  const ctx = canvas.getContext('2d');
-  if (nextWeekChartInstance) {
-    nextWeekChartInstance.destroy();
+  if (totalChart === 0) {
+    container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;font-weight:600;">אין נתוני הגשה להצגה</div>';
+    return;
   }
 
-  const hasData = totalChart > 0;
-  const chartData = hasData ? Array.of(submitted, pending, vacation) : Array.of(1);
-  const chartColors = hasData ? Array.of('#16a34a', '#dc2626', '#f59e0b') : Array.of('#e2e8f0');
-  const chartLabels = hasData ? Array.of('הגישו', 'לא הגישו', 'חופשה') : Array.of('אין נתוני הגשה');
+  const pSub = (submitted / totalChart) * 100;
+  const pPen = (pending / totalChart) * 100;
+  const stop1 = pSub.toFixed(1);
+  const stop2 = (pSub + pPen).toFixed(1);
 
-  nextWeekChartInstance = new Chart(ctx, {
-    type: 'pie',
-    data: {
-      labels: chartLabels,
-      datasets: Array.of({
-        data: chartData,
-        backgroundColor: chartColors,
-        borderWidth: 2,
-        borderColor: '#ffffff'
-      })
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          position: 'bottom',
-          rtl: true,
-          labels: {
-            font: { family: 'system-ui', size: 13 },
-            padding: 14
-          }
-        }
-      }
-    }
-  });
+  container.style.height = 'auto';
+  container.innerHTML = `
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 10px 0;">
+      <div style="
+        width: 190px;
+        height: 190px;
+        border-radius: 50%;
+        background: conic-gradient(
+          #16a34a 0% ${stop1}%,
+          #dc2626 ${stop1}% ${stop2}%,
+          #f59e0b ${stop2}% 100%
+        );
+        box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        border: 3px solid #ffffff;
+      "></div>
+
+      <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; font-size: 0.9rem; font-weight: 600;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="width: 12px; height: 12px; border-radius: 3px; background: #16a34a; display: inline-block;"></span>
+          <span>הגישו: ${submitted} (${Math.round(pSub)}%)</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="width: 12px; height: 12px; border-radius: 3px; background: #dc2626; display: inline-block;"></span>
+          <span>לא הגישו: ${pending} (${Math.round(pPen)}%)</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="width: 12px; height: 12px; border-radius: 3px; background: #f59e0b; display: inline-block;"></span>
+          <span>חופשה: ${vacation} (${Math.round(100 - pSub - pPen)}%)</span>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 
