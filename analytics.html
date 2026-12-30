@@ -946,9 +946,9 @@ function renderNextWeekChart(stats) {
     badge.textContent = totalWorkers > 0 ? `(${submitted}/${totalWorkers} הגישו)` : '';
   }
 
-  const summaryEl = document.getElementById('nextWeekSummaryText');
+   const summaryEl = document.getElementById('nextWeekSummaryText');
   if (summaryEl) {
-    summaryEl.textContent = `סך עובדים נדרשים להגשה: ${totalWorkers}`;
+    summaryEl.textContent = '';
   }
 
   const canvas = document.getElementById('nextWeekPieChart');
@@ -997,9 +997,10 @@ function renderNextWeekChart(stats) {
       '<div style="flex:1; min-width:240px; display:flex; flex-direction:column; align-items:center; gap:14px;">' +
         '<div style="width:180px;height:180px;border-radius:50%;background:conic-gradient(#16a34a 0% ' + stop1 + '%, #dc2626 ' + stop1 + '% ' + stop2 + '%, #f59e0b ' + stop2 + '% 100%);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.08);"></div>' +
         '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:12px;font-size:0.9rem;font-weight:600;">' +
-          '<span>🟢 הגישו: ' + submitted + ' (' + pSub + '%)</span>' +
-          '<span>🔴 לא הגישו: ' + pending + ' (' + pPen + '%)</span>' +
-          '<span>🟠 חופשה: ' + vacation + ' (' + pVac + '%)</span>' +
+            '<span>🟢 הגישו: ' + pSub + '%</span>' +
+            '<span>🔴 לא הגישו: ' + pPen + '%</span>' +
+            '<span>🟠 חופשה: ' + pVac + '%</span>' +
+
         '</div>' +
       '</div>' +
     '</div>';
