@@ -279,6 +279,27 @@
         container.appendChild(det);
       });
     }
+    function formatDisplayDate(d) {
+      if (!d) return '';
+      if (d.includes('-')) {
+        const p = d.split('-');
+        if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`;
+      }
+      return d;
+    }
+
+    function getMonthLabel(d) {
+      if (!d) return 'ללא תאריך';
+      if (d.includes('-')) {
+        const p = d.split('-');
+        if (p.length === 3) return `${p[1].padStart(2, '0')}/${p[0]}`;
+      }
+      if (d.includes('/')) {
+        const p = d.split('/');
+        if (p.length === 3) return `${p[1].padStart(2, '0')}/${p[2]}`;
+      }
+      return d;
+    }
 
     function renderMonthlySummary() {
       const now = new Date();
