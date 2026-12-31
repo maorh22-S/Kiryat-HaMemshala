@@ -72,8 +72,17 @@
         <select id="empSelect" onchange="showEmployee()">
           <option value="">-- בחר עובד מהרשימה --</option>
         </select>
+                <div id="empFormSection" class="hidden">
+          <div class="card">
+            <p><strong>שם עובד:</strong> <span id="dName"></span></p>
+            <p><strong>תפקיד:</strong> <span id="dRole"></span></p>
+          </div>
+          <h3>הוספת הערה חדשה</h3>
+          <label>תאריך:</label>
+          <input type="date" id="noteDate">
+          <label>תוכן ההערה:</label>
 
-                  <textarea id="noteText" rows="3" placeholder="כתוב כאן את ההערה..."></textarea>
+        <textarea id="noteText" rows="3" placeholder="כתוב כאן את ההערה..."></textarea>
 
           <label>התייחסות העובד למקרה:</label>
           <textarea id="empResponse" rows="3" placeholder="הזן את תגובת העובד או התייחסותו לאירוע..."></textarea>
