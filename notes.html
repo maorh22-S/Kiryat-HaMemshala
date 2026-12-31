@@ -73,19 +73,41 @@
           <option value="">-- בחר עובד מהרשימה --</option>
         </select>
 
-        <div id="empFormSection" class="hidden">
-          <div class="card">
-            <p><strong>שם עובד:</strong> <span id="dName"></span></p>
-            <p><strong>תפקיד:</strong> <span id="dRole"></span></p>
+                  <textarea id="noteText" rows="3" placeholder="כתוב כאן את ההערה..."></textarea>
+
+          <label>התייחסות העובד למקרה:</label>
+          <textarea id="empResponse" rows="3" placeholder="הזן את תגובת העובד או התייחסותו לאירוע..."></textarea>
+
+          <label>נרשם ע"י (שם מלא אחמ"ש):</label>
+          <input type="text" id="noteAuthor" placeholder="הכנס את שמך">
+
+          <!-- אזור חתימות דיגיטליות -->
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px;">
+            <!-- חלון חתימת אחמ"ש -->
+            <div style="flex: 1; min-width: 210px; background: #f8fafc; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-weight: bold; font-size: 14px;">✍️ חתימת אחמ"ש:</span>
+                <button type="button" onclick="clearCanvas('leaderCanvas')" style="width: auto; margin: 0; padding: 3px 8px; font-size: 12px; background: #64748b;">נקה</button>
+              </div>
+              <canvas id="leaderCanvas" width="260" height="100" style="background: #fff; border: 1px dashed #94a3b8; border-radius: 6px; width: 100%; touch-action: none; cursor: crosshair;"></canvas>
+            </div>
+
+            <!-- חלון חתימת עובד + אפשרות לא לחתום -->
+            <div style="flex: 1; min-width: 210px; background: #f8fafc; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-weight: bold; font-size: 14px;">✍️ חתימת העובד:</span>
+                <button type="button" id="clearEmpSignBtn" onclick="clearCanvas('empCanvas')" style="width: auto; margin: 0; padding: 3px 8px; font-size: 12px; background: #64748b;">נקה</button>
+              </div>
+              <div id="empCanvasWrapper">
+                <canvas id="empCanvas" width="260" height="100" style="background: #fff; border: 1px dashed #94a3b8; border-radius: 6px; width: 100%; touch-action: none; cursor: crosshair;"></canvas>
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer; color: #b91c1c; font-size: 14px;">
+                <input type="checkbox" id="refuseSignCheck" onchange="toggleRefuseSign()" style="width: 17px; height: 17px; margin: 0;">
+                <span>לא רוצה לחתום</span>
+              </label>
+            </div>
           </div>
 
-          <h3>הוספת הערה חדשה</h3>
-          <label>תאריך:</label>
-          <input type="date" id="noteDate">
-          <label>תוכן ההערה:</label>
-          <textarea id="noteText" rows="3" placeholder="כתוב כאן את ההערה..."></textarea>
-          <label>נרשם ע"י (שם מלא):</label>
-          <input type="text" id="noteAuthor" placeholder="הכנס את שמך">
           <button id="saveBtn" onclick="submitNote()">שמור הערה</button>
         </div>
       </div>
@@ -106,23 +128,27 @@
               <th style="border: 1px solid #e1e4e8; padding: 10px;">שם העובד</th>
               <th style="border: 1px solid #e1e8ed; padding: 10px;">תפקיד</th>
               <th style="border: 1px solid #e1e4e8; padding: 10px;">תוכן ההערה</th>
+              <th style="border: 1px solid #e1e4e8; padding: 10px;">התייחסות העובד</th>
+              <th style="border: 1px solid #e1e4e8; padding: 10px;">חתימות</th>
               <th style="border: 1px solid #e1e4e8; padding: 10px;">נרשם ע"י</th>
             </tr>
           </thead>
           <tbody id="monthlySummaryBody">
-            <tr><td colspan="5" style="text-align: center; padding: 15px;">טוען נתונים...</td></tr>
+            <tr><td colspan="7" style="text-align: center; padding: 15px;">טוען נתונים...</td></tr>
           </tbody>
         </table>
+
       </div>
     </div>
   </div>
-
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyOj7hE4p1zq7FnK_I_8OT0rklVrnPqAOsPfqgtAQbKcYyO5T_YNUWW7Wr00jMPrU55bQ/exec";
     let allEmployees = [];
     let allNotes = [];
 
     window.onload = function() {
+       initSignaturePad('leaderCanvas');
+      initSignaturePad('empCanvas');
       document.getElementById('noteDate').value = new Date().toISOString().split('T')[0];
       fetch(SCRIPT_URL)
         .then(res => res.json())
@@ -237,23 +263,24 @@
           sum.innerHTML = `<span>חודש ${m}</span> <span class="badge">${grouped[m].length}</span>`;
           det.appendChild(sum);
 
-          const tbl = document.createElement('table');
-          tbl.innerHTML = `<thead><tr><th>תאריך</th><th>הערה</th><th>נרשם ע"י</th></tr></thead>`;
-          const tbody = document.createElement('tbody');
+                  const tbl = document.createElement('table');
+        tbl.innerHTML = `<thead><tr><th>תאריך</th><th>הערה</th><th>התייחסות עובד</th><th>חתימות</th><th>נרשם ע"י</th></tr></thead>`;
+        const tbody = document.createElement('tbody');
 
-          grouped[m].forEach(note => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${formatDisplayDate(note.date)}</td><td>${note.text}</td><td>${note.author}</td>`;
-            tbody.appendChild(tr);
-          });
+        grouped[m].forEach(note => {
+          const tr = document.createElement('tr');
+          const signsTxt = `אחמ"ש: ${note.leaderSign || '-'} | עובד: ${note.empSign || '-'}`;
+          tr.innerHTML = `<td>${formatDisplayDate(note.date)}</td><td>${note.text}</td><td>${note.empResponse || '-'}</td><td style="font-size:12px;">${signsTxt}</td><td>${note.author}</td>`;
+          tbody.appendChild(tr);
+        });
 
-          tbl.appendChild(tbody);
-          det.appendChild(tbl);
-          container.appendChild(det);
-          });
-          }
-          }
-              function renderMonthlySummary() {
+        tbl.appendChild(tbody);
+        det.appendChild(tbl);
+        container.appendChild(det);
+      });
+    }
+
+    function renderMonthlySummary() {
       const now = new Date();
       const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
       const currentYear = String(now.getFullYear());
@@ -266,34 +293,115 @@
       const monthNotes = allNotes.filter(n => getMonthLabel(n.date) === currentLabel).reverse();
 
       if (monthNotes.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 15px;">אין הערות רשומות בחודש הנוכחי</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 15px;">אין הערות רשומות בחודש הנוכחי</td></tr>';
         return;
       }
 
       monthNotes.forEach(n => {
         const emp = allEmployees.find(e => String(e.id) === String(n.empId)) || { name: 'לא ידוע', role: '-' };
+        const signColor = (n.empSign && n.empSign.includes('לא רוצה')) ? '#b91c1c' : '#166534';
+        const signHtml = `אחמ"ש: ${n.leaderSign || '-'}<br>עובד: <strong style="color:${signColor}">${n.empSign || '-'}</strong>`;
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td style="border: 1px solid #e1e4e8; padding: 10px;">${formatDisplayDate(n.date)}</td>
-          <td style="border: 1px solid #e1e4e8; padding: 10px;">${emp.name}</td>
+          <td style="border: 1px solid #e1e4e8; padding: 10px;"><strong>${emp.name}</strong></td>
           <td style="border: 1px solid #e1e4e8; padding: 10px;">${emp.role}</td>
           <td style="border: 1px solid #e1e4e8; padding: 10px;">${n.text}</td>
+          <td style="border: 1px solid #e1e4e8; padding: 10px;">${n.empResponse || '-'}</td>
+          <td style="border: 1px solid #e1e4e8; padding: 10px; font-size:12px;">${signHtml}</td>
           <td style="border: 1px solid #e1e4e8; padding: 10px;">${n.author}</td>
         `;
         tbody.appendChild(tr);
       });
     }
 
+    function initSignaturePad(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0f172a';
+      let drawing = false;
+      canvas.dataset.signed = "false";
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+
+      function startDraw(e) {
+        drawing = true;
+        canvas.dataset.signed = "true";
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        if (e.cancelable) e.preventDefault();
+      }
+      function draw(e) {
+        if (!drawing) return;
+        const pos = getPos(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        if (e.cancelable) e.preventDefault();
+      }
+      function endDraw() { drawing = false; }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('mouseleave', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', draw, { passive: false });
+      canvas.addEventListener('touchend', endDraw);
+    }
+
+    function clearCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      canvas.dataset.signed = "false";
+    }
+
+    function toggleRefuseSign() {
+      const refused = document.getElementById('refuseSignCheck').checked;
+      const wrapper = document.getElementById('empCanvasWrapper');
+      const clearBtn = document.getElementById('clearEmpSignBtn');
+      if (refused) {
+        clearCanvas('empCanvas');
+        wrapper.style.opacity = "0.35";
+        wrapper.style.pointerEvents = "none";
+        clearBtn.disabled = true;
+      } else {
+        wrapper.style.opacity = "1";
+        wrapper.style.pointerEvents = "auto";
+        clearBtn.disabled = false;
+      }
+    }
+
     function submitNote() {
       const empId = document.getElementById('empSelect').value;
       const dateRaw = document.getElementById('noteDate').value;
       const text = document.getElementById('noteText').value.trim();
+      const empResponse = document.getElementById('empResponse').value.trim();
       const author = document.getElementById('noteAuthor').value.trim();
 
       if (!empId || !dateRaw || !text || !author) {
         alert('נא למלא את כל השדות');
         return;
       }
+
+      const leaderCanvas = document.getElementById('leaderCanvas');
+      const empCanvas = document.getElementById('empCanvas');
+      const refused = document.getElementById('refuseSignCheck').checked;
+
+      const leaderSign = (leaderCanvas && leaderCanvas.dataset.signed === "true") ? "חתום" : "לא נחתם";
+      const empSign = refused ? "לא רוצה לחתום" : ((empCanvas && empCanvas.dataset.signed === "true") ? "חתום" : "לא נחתם");
 
       const p = dateRaw.split('-');
       const formattedDate = `${p[2]}/${p[1]}/${p[0]}`;
@@ -302,30 +410,40 @@
       btn.disabled = true;
       btn.textContent = 'שומר...';
 
-    fetch(SCRIPT_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           empId: empId,
           date: formattedDate,
           text: text,
-          author: author
+          author: author,
+          empResponse: empResponse,
+          leaderSign: leaderSign,
+          empSign: empSign
+        })
       })
-  })
-  .then(() => {
-      allNotes.push({
+      .then(() => {
+        allNotes.push({
           empId: empId,
           date: formattedDate,
           text: text,
-          author: author
-      });
-    document.getElementById('noteText').value = '';
-    showEmployee();
-    renderMonthlySummary();
-    alert('ההערה נשמרה בהצלחה!');
-})
-
+          author: author,
+          empResponse: empResponse,
+          leaderSign: leaderSign,
+          empSign: empSign
+        });
+        document.getElementById('noteText').value = '';
+        document.getElementById('empResponse').value = '';
+        document.getElementById('refuseSignCheck').checked = false;
+        toggleRefuseSign();
+        clearCanvas('leaderCanvas');
+        clearCanvas('empCanvas');
+        showEmployee();
+        renderMonthlySummary();
+        alert('ההערה נשמרה בהצלחה!');
+      })
       .catch(err => alert('שגיאה בשמירה: ' + err.message))
       .finally(() => {
         btn.disabled = false;
